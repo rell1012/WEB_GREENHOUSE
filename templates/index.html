@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Agriculture Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #F0F4F8;
+            --surface: #FFFFFF;
+            --surface2: #F8FAFC;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text2: #64748B;
+            --primary: #0052CC;
+            --primary-light: #EFF6FF;
+            --accent: #00C896;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        [data-theme="dark"] {
+            --bg: #0D1117;
+            --surface: #161B22;
+            --surface2: #21262D;
+            --border: #30363D;
+            --text: #E6EDF3;
+            --text2: #8B949E;
+            --primary: #58A6FF;
+            --primary-light: #1C2A3A;
+            --accent: #00C896;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        * { transition: background-color 0.3s, border-color 0.3s, color 0.2s; }
+        body {
+            background-color: var(--bg);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .mono { font-family: 'Space Mono', monospace; }
+
+        /* NAVBAR */
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        /* CARDS */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+        .card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-1px);
+            transition: all 0.25s ease;
+        }
+
+        /* TOAST NOTIFICATION */
+        #toastContainer {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            min-width: 300px;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            animation: slideIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+            cursor: pointer;
+        }
+        .toast.toast-warn { background: #FFF7ED; border: 1px solid #FED7AA; color: #C2410C; }
+        .toast.toast-err { background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; }
+        .toast.toast-ok { background: #F0FDF4; border: 1px solid #BBF7D0; color: #15803D; }
+        .toast.toast-info { background: #EFF6FF; border: 1px solid #BFDBFE; color: #1D4ED8; }
+        .toast.removing { animation: slideOut 0.3s ease forwards; }
+        [data-theme="dark"] .toast.toast-warn { background: #1C1408; border-color: #92400E; color: #FCD34D; }
+        [data-theme="dark"] .toast.toast-err { background: #1C0808; border-color: #991B1B; color: #FCA5A5; }
+        [data-theme="dark"] .toast.toast-ok { background: #071C0F; border-color: #166534; color: #86EFAC; }
+        [data-theme="dark"] .toast.toast-info { background: #071224; border-color: #1E3A5F; color: #93C5FD; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(100px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes slideOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(100px); }
+        }
+
+        /* HEALTH SCORE RING */
+        .health-ring { transform: rotate(-90deg); transform-origin: center; }
+        .health-ring-track { fill: none; stroke: var(--border); stroke-width: 8; }
+        .health-ring-fill { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1); }
+
+        /* SPARKLINE */
+        .sparkline-canvas { width: 100% !important; height: 48px !important; }
+
+        /* PUMP TOGGLE */
+        .pump-toggle {
+            position: relative;
+            width: 52px;
+            height: 28px;
+            background: var(--border);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.3s;
+            border: none;
+            outline: none;
+        }
+        .pump-toggle.active { background: #10B981; }
+        .pump-toggle.active.danger { background: #EF4444; }
+        .pump-toggle::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .pump-toggle.active::after { transform: translateX(24px); }
+
+        /* WAVE ANIMATION */
+        .liquid-container {
+            position: relative; width: 120px; height: 120px;
+            border-radius: 50%; background: var(--surface2);
+            box-shadow: inset 0 4px 10px rgba(0,0,0,0.05), 0 8px 20px rgba(59,130,246,0.1);
+            overflow: hidden; display: flex; align-items: center; justify-content: center;
+            border: 4px solid var(--surface);
+        }
+        .liquid-wave {
+            position: absolute; width: 200%; height: 200%;
+            top: 100%; left: -50%; border-radius: 38%;
+            animation: spinWave 5s linear infinite; transition: top 1.5s ease-in-out, background-color 0.5s;
+        }
+        .liquid-wave.wave-bg { border-radius: 42%; animation: spinWave 7s linear infinite; }
+        @keyframes spinWave { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .theme-kering .liquid-wave { background: #d1d5db; }
+        .theme-kering .liquid-wave.wave-bg { background: rgba(229,231,235,0.6); }
+        .theme-lembab .wave-bg { background: rgba(16,185,129,0.4); }
+        .theme-lembab .wave-fg { background: rgba(16,185,129,0.8); }
+        .theme-basah .liquid-wave { background: #3b82f6; }
+        .theme-basah .liquid-wave.wave-bg { background: rgba(96,165,250,0.6); }
+
+        /* FAB */
+        .fab {
+            position: fixed; bottom: 28px; right: 28px; z-index: 200;
+            width: 56px; height: 56px; border-radius: 50%;
+            background: var(--primary); color: white;
+            border: none; cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0,82,204,0.4);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+        }
+        .fab:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(0,82,204,0.5); }
+        .fab-menu {
+            position: fixed; bottom: 96px; right: 28px; z-index: 199;
+            display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s;
+        }
+        .fab-menu.open { opacity: 1; pointer-events: all; }
+        .fab-item {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 12px; padding: 10px 16px; cursor: pointer;
+            font-size: 13px; font-weight: 600; color: var(--text);
+            box-shadow: var(--shadow); white-space: nowrap;
+            transform: translateX(20px); opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+        }
+        .fab-menu.open .fab-item { transform: translateX(0); opacity: 1; }
+        .fab-menu.open .fab-item:nth-child(1) { transition-delay: 0.05s; }
+        .fab-menu.open .fab-item:nth-child(2) { transition-delay: 0.1s; }
+        .fab-menu.open .fab-item:nth-child(3) { transition-delay: 0.15s; }
+        .fab-item:hover { box-shadow: var(--shadow-lg); transform: scale(1.02) translateX(0); }
+
+        /* DARK MODE NAV LINKS */
+        .nav-link { color: var(--text2); font-weight: 700; transition: color 0.2s; }
+        .nav-link:hover, .nav-link.active { color: var(--primary); }
+        .nav-link.active { border-bottom: 2px solid var(--primary); padding-bottom: 4px; }
+
+        /* STATUS BADGE */
+        .badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 10px; font-weight: 800; padding: 3px 8px;
+            border-radius: 6px; text-transform: uppercase; letter-spacing: 0.05em;
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--surface2); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        /* MINI STATS TABLE */
+        .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+        .stat-row:last-child { border-bottom: none; }
+
+        /* PULSE RING */
+        @keyframes ping { 75%,100% { transform: scale(2); opacity: 0; } }
+        .ping { animation: ping 1.5s cubic-bezier(0,0,0.2,1) infinite; }
+
+        /* PAGE LOAD ANIMATION */
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-up { animation: fadeUp 0.5s ease forwards; opacity: 0; }
+        .fade-up:nth-child(1) { animation-delay: 0.05s; }
+        .fade-up:nth-child(2) { animation-delay: 0.1s; }
+        .fade-up:nth-child(3) { animation-delay: 0.15s; }
+        .fade-up:nth-child(4) { animation-delay: 0.2s; }
+        .fade-up:nth-child(5) { animation-delay: 0.25s; }
+        .fade-up:nth-child(6) { animation-delay: 0.3s; }
+
+        /* DARK OVERRIDES */
+        [data-theme="dark"] .bg-stone-50 { background-color: #21262D; }
+        [data-theme="dark"] .bg-gray-50 { background-color: #161B22; }
+        [data-theme="dark"] .text-gray-800 { color: #E6EDF3; }
+        [data-theme="dark"] .text-gray-700 { color: #CDD5DF; }
+        [data-theme="dark"] .text-gray-500 { color: #8B949E; }
+        [data-theme="dark"] .border-gray-100 { border-color: #30363D; }
+        [data-theme="dark"] .border-gray-200 { border-color: #30363D; }
+    </style>
+</head>
+<body class="pb-24">
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer"></div>
+
+<!-- NAVBAR -->
+<nav class="navbar px-6 py-3.5 flex justify-between items-center relative">
+    <div class="flex items-center gap-8">
+        <div class="flex items-center gap-2.5 font-black text-lg" style="color:var(--primary)">
+            <i class="fa-solid fa-seedling text-xl"></i>
+            <span>Smart Agriculture</span>
+        </div>
+        <div class="hidden md:flex items-center gap-6">
+            <a href="/" class="nav-link active">Dashboard</a>
+            <a href="/historical-data" class="nav-link">Data Historis</a>
+            <a href="/grafik" class="nav-link">Grafik Analisis</a>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+        <button onclick="toggleDark()" class="w-9 h-9 rounded-xl flex items-center justify-center hover:opacity-80 transition" style="border:1px solid var(--border);background:var(--surface)">
+            <i id="darkIcon" class="fa-solid fa-moon text-sm" style="color:var(--text2)"></i>
+        </button>
+
+        <button id="hamburgerBtn" class="md:hidden w-9 h-9 rounded-xl flex items-center justify-center hover:opacity-80 transition" style="border:1px solid var(--border);background:var(--surface)">
+            <i class="fa-solid fa-bars text-sm" style="color:var(--text2)"></i>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-2.5 pl-3" style="border-left:1px solid var(--border)">
+            <div class="text-right">
+                <p class="text-xs font-black leading-tight" style="color:var(--text)">Admin User</p>
+                <p class="text-[10px] font-bold" style="color:var(--primary)">KELOMPOK 2</p>
+            </div>
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold" style="background:var(--primary)">A</div>
+        </div>
+
+        <a href="/logout" class="w-9 h-9 rounded-xl flex items-center justify-center text-red-400 hover:bg-red-50 transition" style="border:1px solid var(--border)">
+            <i class="fa-solid fa-power-off text-sm"></i>
+        </a>
+    </div>
+
+    <div id="mobileMenu" class="hidden absolute top-full left-0 w-full flex-col shadow-lg z-50" style="background:var(--surface); border-top:1px solid var(--border);">
+        <a href="/" class="p-4" style="border-bottom:1px solid var(--border); color:var(--text)">Dashboard</a>
+        <a href="/historical-data" class="p-4 font-bold" style="border-bottom:1px solid var(--border); color:var(--primary)">Data Historis</a>
+        <a href="/grafik" class="p-4" style="color:var(--text)">Grafik Analisis</a>
+    </div>
+</nav>
+
+<script>
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    hamburgerBtn.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+        mobileMenu.classList.toggle('flex');
+    });
+</script>
+
+<div class="max-w-[1440px] mx-auto px-5 mt-7">
+
+    <!-- TOP STAT CARDS -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+
+        <!-- Total Sensor -->
+        <div class="card p-5 fade-up">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--text2)">Total Sensor</p>
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-blue-50" style="border:1px solid #DBEAFE">
+                    <i class="fa-solid fa-microchip text-blue-500 text-sm"></i>
+                </div>
+            </div>
+            <h2 class="text-3xl font-black mono" style="color:var(--text)">3</h2>
+            <p class="text-[11px] font-bold mt-1" style="color:var(--text2)">Unit Aktif</p>
+            <div class="mt-3 h-1 w-full rounded-full" style="background:var(--border)">
+                <div class="h-full w-full rounded-full bg-blue-500"></div>
+            </div>
+        </div>
+
+        <!-- Status Sistem -->
+        <div class="card p-5 fade-up">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--text2)">Status Sistem</p>
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-emerald-50" style="border:1px solid #D1FAE5">
+                    <i class="fa-solid fa-server text-emerald-500 text-sm"></i>
+                </div>
+            </div>
+            <h2 id="statSystemStatus" class="text-3xl font-black text-emerald-600 mono">Online</h2>
+            <div class="flex items-center gap-2 mt-1">
+                <div id="statSystemDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                <p class="text-[11px] font-bold text-emerald-600">Sinkronisasi Aktif</p>
+            </div>
+        </div>
+
+        <!-- Plant Health Score (FITUR BARU) -->
+        <div class="card p-5 fade-up">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--text2)">Health Score</p>
+                <span id="healthLabel" class="badge" style="background:#F0FDF4;color:#15803D">BAIK</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="relative flex-shrink-0">
+                    <svg width="64" height="64" viewBox="0 0 64 64">
+                        <circle class="health-ring-track" cx="32" cy="32" r="26"/>
+                        <circle id="healthRingFill" class="health-ring-fill health-ring" cx="32" cy="32" r="26"
+                            stroke="#10B981"
+                            stroke-dasharray="163.4"
+                            stroke-dashoffset="163.4"/>
+                    </svg>
+                    <div class="absolute inset-0 flex items-center justify-center">
+                        <span id="healthScore" class="text-sm font-black mono" style="color:var(--text)">--</span>
+                    </div>
+                </div>
+                <div>
+                    <p id="healthDesc" class="text-xs font-semibold leading-relaxed" style="color:var(--text2)">Menghitung kondisi tanaman...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Peringatan Aktif -->
+        <div class="card p-5 fade-up">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--text2)">Peringatan Aktif</p>
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-amber-50" style="border:1px solid #FDE68A">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500 text-sm"></i>
+                </div>
+            </div>
+            <h2 id="statWarningCount" class="text-3xl font-black mono" style="color:var(--text)">00</h2>
+            <p id="statWarningDesc" class="text-[11px] font-bold mt-1" style="color:var(--text2)">Tidak ada masalah terdeteksi</p>
+        </div>
+    </div>
+
+    <!-- CLOCK + SMART INSIGHT ROW -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+
+        <!-- Real-time Clock -->
+        <div class="card p-5 fade-up" style="background:linear-gradient(135deg,#0D1117 0%,#1C2A3A 100%);border-color:#21262D">
+            <div class="flex items-center gap-2 mb-1">
+                <div class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" style="box-shadow:0 0 8px rgba(52,211,153,0.8)"></div>
+                <p class="text-[10px] font-black tracking-widest text-gray-400 uppercase mono">Sistem Aktif</p>
+            </div>
+            <p id="dateDisplay" class="text-gray-500 text-xs font-medium mb-1">Memuat...</p>
+            <div class="flex items-baseline gap-1">
+                <h1 id="timeDisplay" class="text-4xl font-black text-white mono tracking-tight">00:00</h1>
+                <span id="secondDisplay" class="text-lg font-bold text-blue-400 mono">00</span>
+                <span class="text-[10px] font-bold text-gray-600 ml-1 mono">WITA</span>
+            </div>
+            <!-- Uptime -->
+            <div class="mt-3 pt-3 border-t border-gray-800 flex items-center justify-between">
+                <p class="text-[10px] text-gray-600 font-bold uppercase mono">Uptime</p>
+                <p id="uptimeDisplay" class="text-[11px] text-emerald-400 font-black mono">00:00:00</p>
+            </div>
+        </div>
+
+        <!-- Smart Insight (melebar 2 kolom) -->
+        <div class="card p-5 md:col-span-2 fade-up" style="background:linear-gradient(135deg,#0052CC,#338FFF)">
+            <div class="flex items-start gap-4">
+                <div class="p-3 rounded-xl flex-shrink-0" style="background:rgba(255,255,255,0.15)">
+                    <i class="fa-solid fa-wand-magic-sparkles text-white text-xl"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 class="font-black text-white text-sm tracking-wide mb-1">Analisis Sistem Terpadu</h3>
+                    <p id="smartInsightText" class="text-blue-100 text-sm leading-relaxed">Mengumpulkan data sensor untuk analisis...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PLANT CHAT CARD -->
+    <div id="cardAnalysis" class="card p-6 mb-6 fade-up">
+        <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+                <div class="p-2 rounded-lg" style="background:var(--surface2)">
+                    <i class="fa-solid fa-comment-dots text-emerald-500"></i>
+                </div>
+                <h3 class="font-black text-sm" style="color:var(--text)">Apa Kata Tanamanmu?</h3>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="badge" style="background:#0052CC;color:white">AI Analysis</span>
+                <span id="lastUpdate" class="text-[10px] font-bold mono" style="color:var(--text2)">--:--:--</span>
+            </div>
+        </div>
+        <div class="flex items-start gap-4">
+            <div class="relative flex-shrink-0">
+                <div id="plantAvatar" class="w-14 h-14 rounded-full flex items-center justify-center text-3xl shadow-md" style="background:var(--surface2);border:2px solid var(--border)">🌿</div>
+                <div id="statusPulse" class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-white animate-pulse"></div>
+            </div>
+            <div class="relative flex-1 rounded-2xl p-4" style="background:var(--surface2);border:1px solid var(--border)">
+                <p id="plantMessage" class="text-sm font-semibold italic leading-relaxed" style="color:var(--text)">"Lagi mikir bentar ya, aku cek kondisi dulu..."</p>
+                <hr class="my-2" style="border-color:var(--border)">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb text-yellow-500 text-xs"></i>
+                    <p id="plantAdvice" class="text-[11px] font-black text-emerald-600 uppercase tracking-wide">REKOMENDASI: MENGUMPULKAN DATA</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SENSOR CARDS (3 utama) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+
+        <!-- KARTU 1: KELEMBABAN TANAH -->
+        <div id="cardTanah" class="card p-5 flex flex-col gap-3 fade-up">
+            <div class="flex items-center justify-between">
+                <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--text2)">Kelembaban Tanah</p>
+                <div id="iconTanahWrapper" class="p-2 rounded-xl" style="background:var(--surface2)">
+                    <i id="iconTanah" class="fa-solid fa-seedling text-emerald-500 text-base"></i>
+                </div>
+            </div>
+            <div class="flex items-baseline gap-1">
+                <h2 id="valTanah" class="text-5xl font-black mono" style="color:var(--text)">--</h2>
+                <span class="text-lg font-bold" style="color:var(--text2)">%</span>
+            </div>
+            <div>
+                <div class="flex justify-between items-center mb-1.5">
+                    <span class="text-[10px] font-bold uppercase" style="color:var(--text2)">Status:</span>
+                    <span id="statusTanahText" class="badge" style="background:var(--surface2);color:var(--text2)">MENGHITUNG</span>
+                </div>
+                <div class="h-3 w-full rounded-full overflow-hidden" style="background:var(--surface2)">
+                    <div id="barTanah" class="h-full bg-emerald-500 rounded-full transition-all duration-1000" style="width:0%"></div>
+                </div>
+                <div class="flex justify-between text-[9px] font-bold mt-1 px-0.5" style="color:var(--text2)">
+                    <span>0%</span><span>40%</span><span>70%</span><span>100%</span>
+                </div>
+            </div>
+            <!-- Sparkline Baru -->
+            <div>
+                <p class="text-[10px] font-bold uppercase mb-1" style="color:var(--text2)">Riwayat 10 Data</p>
+                <canvas id="sparkTanah" class="sparkline-canvas"></canvas>
+            </div>
+            <!-- Min/Max/Avg -->
+            <div class="grid grid-cols-3 gap-2 pt-2" style="border-top:1px solid var(--border)">
+                <div class="text-center">
+                    <p class="text-[9px] font-bold uppercase" style="color:var(--text2)">Min</p>
+                    <p id="minTanah" class="text-sm font-black mono" style="color:var(--text)">--</p>
+                </div>
+                <div class="text-center" style="border-left:1px solid var(--border);border-right:1px solid var(--border)">
+                    <p class="text-[9px] font-bold uppercase" style="color:var(--text2)">Avg</p>
+                    <p id="avgTanah" class="text-sm font-black mono" style="color:var(--text)">--</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-[9px] font-bold uppercase" style="color:var(--text2)">Max</p>
+                    <p id="maxTanah" class="text-sm font-black mono" style="color:var(--text)">--</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- KARTU 2: TANGKI ULTRASONIK -->
+        <div class="card p-5 flex justify-between items-stretch gap-4 fade-up">
+            <div class="flex flex-col justify-between flex-1">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest mb-0.5" style="color:var(--text2)">Tangki Air</p>
+                    <p class="text-[10px] font-medium" style="color:var(--text2)">Sensor Ultrasonik</p>
+                </div>
+                <div>
+                    <div class="flex items-baseline gap-1">
+                        <h2 id="valUltra" class="text-4xl font-black mono" style="color:var(--text)">--</h2>
+                        <span class="text-sm font-bold" style="color:var(--text2)">cm</span>
+                    </div>
+                    <p class="text-[10px] uppercase tracking-wider font-medium mt-0.5" style="color:var(--text2)">Jarak ke sensor</p>
+                </div>
+                <div>
+                    <span id="statusUltra" class="badge" style="background:var(--surface2);color:var(--text2)">
+                        <span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span> MENGHITUNG
+                    </span>
+                </div>
+                <!-- Sparkline Ultrasonik -->
+                <div class="mt-3">
+                    <p class="text-[10px] font-bold uppercase mb-1" style="color:var(--text2)">Riwayat</p>
+                    <canvas id="sparkUltra" class="sparkline-canvas"></canvas>
+                </div>
+            </div>
+            <!-- Tangki Visual -->
+            <div class="flex flex-col items-center justify-center">
+                <span id="percentUltra" class="text-xs font-black mono mb-2" style="color:var(--text)">--%</span>
+                <div class="relative w-12 h-32 rounded-full overflow-hidden" style="background:var(--surface2);border:3px solid var(--border)">
+                    <div id="barUltra" class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-blue-600 to-blue-400 rounded-full transition-all duration-1000" style="height:0%">
+                        <div class="absolute top-0 w-full h-1 bg-white/30 rounded-t-full"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KARTU 3: TETES AIR / LEVEL AIR -->
+        <div id="cardTetes" class="card p-5 flex flex-col items-center gap-3 fade-up">
+            <div class="w-full flex justify-between items-start">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--text2)">Level Air</p>
+                    <p class="text-[10px] font-medium mt-0.5" style="color:var(--text2)">Sensor Kapasitif</p>
+                </div>
+                <div id="iconWrapper" class="p-2 rounded-xl" style="background:var(--surface2)">
+                    <i id="iconTetes" class="fa-solid fa-droplet text-blue-400 text-base"></i>
+                </div>
+            </div>
+            <div id="liquidTheme" class="liquid-container theme-kering">
+                <div id="waveBg" class="liquid-wave wave-bg"></div>
+                <div id="waveFg" class="liquid-wave"></div>
+                <div class="relative z-10 flex flex-col items-center px-3 py-1.5 rounded-2xl" style="background:rgba(255,255,255,0.5)">
+                    <span id="valTetes" class="text-xl font-black mono" style="color:var(--text)">--</span>
+                    <span class="text-[8px] font-bold uppercase mt-0.5" style="color:var(--text2)">RAW</span>
+                </div>
+            </div>
+            <div id="statusTetes" class="w-full flex items-center justify-center gap-2 text-xs font-bold px-4 py-2 rounded-xl" style="background:var(--surface2);color:var(--text2);border:1px solid var(--border)">
+                <span id="dotTetes" class="w-2 h-2 rounded-full bg-gray-400"></span>
+                MENUNGGU DATA
+            </div>
+            <!-- Sparkline Tetes -->
+            <div class="w-full">
+                <p class="text-[10px] font-bold uppercase mb-1" style="color:var(--text2)">Riwayat</p>
+                <canvas id="sparkTetes" class="sparkline-canvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUACA + SUMMARY ROW -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+
+        <!-- Cuaca -->
+        <div class="card p-5 fade-up">
+            <p class="text-xs font-bold uppercase tracking-widest mb-4" style="color:var(--text2)">Perkiraan Cuaca Lokal</p>
+            <div class="flex items-center gap-4 mb-4">
+                <i id="wIcon" class="fa-solid fa-sun text-5xl text-yellow-400"></i>
+                <div>
+                    <h1 class="text-4xl font-black mono" style="color:var(--text)"><span id="wTemp">--</span>°C</h1>
+                    <p id="wDesc" class="text-sm font-medium mt-0.5" style="color:var(--text2)">Menarik data cuaca...</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 rounded-xl p-4" style="background:var(--surface2)">
+                <div class="text-center">
+                    <i class="fa-solid fa-droplet text-blue-400 mb-1 text-sm"></i>
+                    <p class="text-[10px] font-bold uppercase" style="color:var(--text2)">Kelembaban</p>
+                    <p id="wHum" class="text-sm font-black mono" style="color:var(--text)">--%</p>
+                </div>
+                <div class="text-center" style="border-left:1px solid var(--border);border-right:1px solid var(--border)">
+                    <i class="fa-solid fa-wind text-blue-300 mb-1 text-sm"></i>
+                    <p class="text-[10px] font-bold uppercase" style="color:var(--text2)">Angin</p>
+                    <p id="wWind" class="text-sm font-black mono" style="color:var(--text)">-- km/h</p>
+                </div>
+                <div class="text-center">
+                    <i class="fa-solid fa-cloud-showers-water text-blue-500 mb-1 text-sm"></i>
+                    <p class="text-[10px] font-bold uppercase" style="color:var(--text2)">Hujan</p>
+                    <p id="wRain" class="text-sm font-black mono" style="color:var(--text)">-- mm</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Hari Ini (FITUR BARU) -->
+        <div class="card p-5 fade-up">
+            <div class="flex items-center justify-between mb-4">
+                <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--text2)">Ringkasan Hari Ini</p>
+                <span class="badge" style="background:var(--primary-light);color:var(--primary)">Live</span>
+            </div>
+            <div>
+                <div class="stat-row">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-leaf text-emerald-500 text-xs w-4 text-center"></i>
+                        <span class="text-sm font-semibold" style="color:var(--text)">Kelembaban Tanah</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="sumTanahMin" class="text-xs mono font-bold text-red-400">--</span>
+                        <span class="text-[10px]" style="color:var(--text2)">→</span>
+                        <span id="sumTanahMax" class="text-xs mono font-bold text-emerald-500">--</span>
+                    </div>
+                </div>
+                <div class="stat-row">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-ruler-vertical text-blue-400 text-xs w-4 text-center"></i>
+                        <span class="text-sm font-semibold" style="color:var(--text)">Tangki (Ultrasonik)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="sumUltraMin" class="text-xs mono font-bold text-red-400">--</span>
+                        <span class="text-[10px]" style="color:var(--text2)">→</span>
+                        <span id="sumUltraMax" class="text-xs mono font-bold text-emerald-500">--</span>
+                    </div>
+                </div>
+                <div class="stat-row">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-droplet text-blue-500 text-xs w-4 text-center"></i>
+                        <span class="text-sm font-semibold" style="color:var(--text)">Level Air (Kapasitif)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="sumTetesMin" class="text-xs mono font-bold text-red-400">--</span>
+                        <span class="text-[10px]" style="color:var(--text2)">→</span>
+                        <span id="sumTetesMax" class="text-xs mono font-bold text-emerald-500">--</span>
+                    </div>
+                </div>
+                <div class="stat-row">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-thermometer-half text-orange-400 text-xs w-4 text-center"></i>
+                        <span class="text-sm font-semibold" style="color:var(--text)">Suhu Udara</span>
+                    </div>
+                    <span id="sumTemp" class="text-xs mono font-black" style="color:var(--text)">-- °C</span>
+                </div>
+                <div class="stat-row" style="border-bottom:none">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-pump-soap text-teal-400 text-xs w-4 text-center"></i>
+                        <span class="text-sm font-semibold" style="color:var(--text)">Pompa Manual</span>
+                    </div>
+                    <span id="sumPump" class="badge" style="background:#F0FDF4;color:#15803D">OFF</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer class="mt-16 py-8 px-6" style="background:var(--surface);border-top:1px solid var(--border)">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-2 font-black" style="color:var(--primary)">
+            <i class="fa-solid fa-seedling"></i><span>Smart Agriculture</span>
+        </div>
+        <p class="text-xs text-center" style="color:var(--text2)">© 2026 Smart Agriculture System. Made by <span class="font-black" style="color:var(--primary)">Tekom C – Kelompok 2</span></p>
+        <div class="flex gap-4" style="color:var(--text2)">
+            <a href="#" class="hover:text-blue-500 transition"><i class="fa-brands fa-github"></i></a>
+            <a href="#" class="hover:text-pink-500 transition"><i class="fa-brands fa-instagram"></i></a>
+            <a href="#" class="hover:text-blue-600 transition"><i class="fa-brands fa-linkedin"></i></a>
+        </div>
+    </div>
+</footer>
+
+<!-- FAB (Floating Action Button) -->
+<div class="fab-menu" id="fabMenu">
+    <div class="fab-item" onclick="exportData()"><i class="fa-solid fa-download text-emerald-500"></i> Export CSV</div>
+    <div class="fab-item" onclick="refreshNow()"><i class="fa-solid fa-rotate text-blue-500"></i> Refresh Sekarang</div>
+    <div class="fab-item" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-arrow-up text-gray-500"></i> Ke Atas</div>
+</div>
+<button class="fab" id="fabBtn" onclick="toggleFab()">
+    <i class="fa-solid fa-plus" id="fabIcon"></i>
+</button>
+
+<script>
+// ============================================================
+// STATE & CONFIG
+// ============================================================
+let pumpOn = false;
+let startTime = Date.now();
+let darkMode = false;
+let fabOpen = false;
+let notifCount = 0;
+let lastWarnState = {};
+let historyTanah = [], historyUltra = [], historyTetes = [];
+let sparkCharts = {};
+
+const TINGGI_TEMBIKAR = 25.0;
+
+// ============================================================
+// DARK MODE
+// ============================================================
+function toggleDark() {
+    darkMode = !darkMode;
+    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    document.getElementById('darkIcon').className = darkMode ? 'fa-solid fa-sun text-sm text-yellow-400' : 'fa-solid fa-moon text-sm';
+    updateSparklines();
+}
+
+// ============================================================
+// JAM REAL-TIME + UPTIME
+// ============================================================
+function jalankanJam() {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    document.getElementById('timeDisplay').innerText = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    document.getElementById('secondDisplay').innerText = pad(now.getSeconds());
+    document.getElementById('dateDisplay').innerText = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const h = Math.floor(elapsed / 3600), m = Math.floor((elapsed % 3600) / 60), s = elapsed % 60;
+    document.getElementById('uptimeDisplay').innerText = `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+setInterval(jalankanJam, 1000);
+jalankanJam();
+
+// ============================================================
+// TOAST NOTIFICATIONS
+// ============================================================
+function showToast(msg, type = 'info', duration = 5000) {
+    const icons = { warn: 'fa-triangle-exclamation', err: 'fa-circle-xmark', ok: 'fa-circle-check', info: 'fa-circle-info' };
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${msg}</span><i class="fa-solid fa-xmark ml-auto opacity-50"></i>`;
+    toast.onclick = () => removeToast(toast);
+    container.appendChild(toast);
+    notifCount++;
+    const badge = document.getElementById('bellBadge');
+    badge.innerText = notifCount;
+    badge.classList.remove('hidden');
+    badge.classList.add('flex');
+    if (duration > 0) setTimeout(() => removeToast(toast), duration);
+}
+function removeToast(toast) {
+    toast.classList.add('removing');
+    setTimeout(() => toast.remove(), 300);
+}
+document.getElementById('bellBtn').onclick = () => {
+    notifCount = 0;
+    document.getElementById('bellBadge').classList.add('hidden');
+};
+
+// ============================================================
+// SPARKLINE CHARTS
+// ============================================================
+function initSparklines() {
+    const cfg = (id, color) => {
+        const ctx = document.getElementById(id).getContext('2d');
+        return new Chart(ctx, {
+            type: 'line',
+            data: { labels: [], datasets: [{ data: [], borderColor: color, borderWidth: 2, pointRadius: 0, tension: 0.4, fill: true, backgroundColor: color + '22' }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } }, animation: { duration: 400 } }
+        });
+    };
+    sparkCharts.tanah = cfg('sparkTanah', '#10B981');
+    sparkCharts.ultra = cfg('sparkUltra', '#3B82F6');
+    sparkCharts.tetes = cfg('sparkTetes', '#06B6D4');
+}
+
+function updateSparkline(chart, newVal, maxPoints = 10) {
+    const labels = chart.data.labels;
+    const data = chart.data.datasets[0].data;
+    labels.push('');
+    data.push(newVal);
+    if (labels.length > maxPoints) { labels.shift(); data.shift(); }
+    chart.update('none');
+}
+
+function updateSparklines() {
+    if (sparkCharts.tanah) sparkCharts.tanah.update('none');
+    if (sparkCharts.ultra) sparkCharts.ultra.update('none');
+    if (sparkCharts.tetes) sparkCharts.tetes.update('none');
+}
+
+// ============================================================
+// HEALTH SCORE
+// ============================================================
+function updateHealthScore(humTanah, percentUltra, tetesAir) {
+    let score = 100;
+    let issues = [];
+
+    if (humTanah < 30) { score -= 35; issues.push("tanah terlalu kering"); }
+    else if (humTanah < 40) { score -= 15; issues.push("tanah agak kering"); }
+    else if (humTanah > 85) { score -= 20; issues.push("tanah terlalu basah"); }
+
+    if (percentUltra < 10) { score -= 25; issues.push("tangki hampir kosong"); }
+    else if (percentUltra < 20) { score -= 10; issues.push("tangki air kritis"); }
+
+    if (tetesAir > 3500) { score -= 10; issues.push("level air sangat rendah"); }
+    if (score < 0) score = 0;
+
+    const circumference = 163.4;
+    const offset = circumference - (score / 100) * circumference;
+    const ring = document.getElementById('healthRingFill');
+    ring.style.strokeDashoffset = offset;
+
+    let color = '#10B981', label = 'BAIK', labelStyle = 'background:#F0FDF4;color:#15803D';
+    if (score < 40) { color = '#EF4444'; label = 'KRITIS'; labelStyle = 'background:#FEF2F2;color:#DC2626'; }
+    else if (score < 70) { color = '#F59E0B'; label = 'WASPADA'; labelStyle = 'background:#FFFBEB;color:#D97706'; }
+    ring.style.stroke = color;
+
+    document.getElementById('healthScore').innerText = score + '%';
+    document.getElementById('healthLabel').innerText = label;
+    document.getElementById('healthLabel').style.cssText = labelStyle + ';display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:0.05em';
+    document.getElementById('healthDesc').innerText = issues.length > 0 ? 'Masalah: ' + issues.join(', ') : 'Semua kondisi optimal ✓';
+}
+
+// ============================================================
+// PUMP CONTROL
+// ============================================================
+function togglePump() {
+    pumpOn = !pumpOn;
+    const toggle = document.getElementById('pumpToggle');
+    const status = document.getElementById('pumpStatus');
+    const sumPump = document.getElementById('sumPump');
+    toggle.classList.toggle('active', pumpOn);
+    status.innerText = pumpOn ? 'ON — Aktif' : 'OFF';
+    sumPump.innerText = pumpOn ? 'ON' : 'OFF';
+    sumPump.style.cssText = pumpOn ? 'background:#ECFDF5;color:#059669;display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:0.05em' : 'background:#F1F5F9;color:#475569;display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:0.05em';
+    showToast(pumpOn ? '💧 Pompa dinyalakan secara manual!' : '⏹️ Pompa dimatikan.', pumpOn ? 'ok' : 'info');
+    // TODO: kirim request ke /api/pump?state=on/off
+}
+
+// ============================================================
+// FAB
+// ============================================================
+function toggleFab() {
+    fabOpen = !fabOpen;
+    document.getElementById('fabMenu').classList.toggle('open', fabOpen);
+    document.getElementById('fabIcon').className = fabOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-plus';
+}
+function refreshNow() { fetchSensorData(); showToast('🔄 Data di-refresh manual!', 'info', 3000); toggleFab(); }
+function exportData() {
+    if (historyTanah.length === 0) { showToast('Belum ada data untuk di-export!', 'warn'); return; }
+    const rows = ['Timestamp,Kelembaban Tanah (%),Ultrasonik (cm),Level Air (raw)'];
+    const n = Math.max(historyTanah.length, historyUltra.length, historyTetes.length);
+    for (let i = 0; i < n; i++) rows.push(`Data-${i+1},${historyTanah[i]??''},${historyUltra[i]??''},${historyTetes[i]??''}`);
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sensor_data.csv'; a.click();
+    showToast('📥 Data berhasil di-export!', 'ok', 3000); toggleFab();
+}
+
+// ============================================================
+// FETCH SENSOR DATA
+// ============================================================
+async function fetchSensorData() {
+    try {
+        const response = await fetch('/api/history');
+        const data = await response.json();
+
+        if (data.label_waktu && data.label_waktu.length > 0) {
+            const last = data.label_waktu.length - 1;
+            const humTanah = data.kel_tanah[last];
+            const ultrasonik = data.ultrasonik[last];
+            const tetesAir = data.tetes_air[last];
+            let percentUltra = ((TINGGI_TEMBIKAR - ultrasonik) / TINGGI_TEMBIKAR) * 100;
+            if (percentUltra < 0) percentUltra = 0;
+            if (percentUltra > 100) percentUltra = 100;
+
+            // Simpan history lokal
+            historyTanah.push(humTanah); if (historyTanah.length > 50) historyTanah.shift();
+            historyUltra.push(ultrasonik); if (historyUltra.length > 50) historyUltra.shift();
+            historyTetes.push(tetesAir); if (historyTetes.length > 50) historyTetes.shift();
+
+            // Update sparklines
+            if (sparkCharts.tanah) updateSparkline(sparkCharts.tanah, humTanah);
+            if (sparkCharts.ultra) updateSparkline(sparkCharts.ultra, ultrasonik);
+            if (sparkCharts.tetes) updateSparkline(sparkCharts.tetes, tetesAir);
+
+            // Min/Max/Avg Tanah
+            const minT = Math.min(...historyTanah).toFixed(1), maxT = Math.max(...historyTanah).toFixed(1), avgT = (historyTanah.reduce((a,b)=>a+b,0)/historyTanah.length).toFixed(1);
+            document.getElementById('minTanah').innerText = minT + '%';
+            document.getElementById('avgTanah').innerText = avgT + '%';
+            document.getElementById('maxTanah').innerText = maxT + '%';
+
+            // Summary panel
+            document.getElementById('sumTanahMin').innerText = minT + '%';
+            document.getElementById('sumTanahMax').innerText = maxT + '%';
+            document.getElementById('sumUltraMin').innerText = Math.min(...historyUltra).toFixed(1) + 'cm';
+            document.getElementById('sumUltraMax').innerText = Math.max(...historyUltra).toFixed(1) + 'cm';
+            document.getElementById('sumTetesMin').innerText = Math.min(...historyTetes);
+            document.getElementById('sumTetesMax').innerText = Math.max(...historyTetes);
+
+            // Health Score
+            updateHealthScore(humTanah, percentUltra, tetesAir);
+
+            // Toast untuk kondisi kritis (sekali aja, bukan tiap 2 detik)
+            if (humTanah < 30 && !lastWarnState.tanahKering) {
+                showToast('⚠️ Kelembaban tanah sangat rendah! (' + humTanah.toFixed(0) + '%) Segera siram tanaman.', 'err');
+                lastWarnState.tanahKering = true;
+            } else if (humTanah >= 30) lastWarnState.tanahKering = false;
+
+            if (percentUltra < 20 && !lastWarnState.tangkiKritis) {
+                showToast('🪣 Air tangki tersisa ' + Math.round(percentUltra) + '%! Isi ulang segera.', 'warn');
+                lastWarnState.tangkiKritis = true;
+            } else if (percentUltra >= 20) lastWarnState.tangkiKritis = false;
+
+            if (humTanah > 85 && !lastWarnState.tanahBasah) {
+                showToast('💦 Tanah terlalu basah (' + humTanah.toFixed(0) + '%). Hentikan penyiraman!', 'warn');
+                lastWarnState.tanahBasah = true;
+            } else if (humTanah <= 85) lastWarnState.tanahBasah = false;
+
+            // Last update timestamp
+            const now = new Date();
+            const pad = n => String(n).padStart(2,'0');
+            document.getElementById('lastUpdate').innerText = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+            // Jam sekarang untuk pesan tanaman
+            const jamSekarang = now.getHours();
+
+            // PLANT MESSAGE
+            const plantMsg = document.getElementById('plantMessage');
+            const plantAdv = document.getElementById('plantAdvice');
+            const plantAva = document.getElementById('plantAvatar');
+            const statusPulse = document.getElementById('statusPulse');
+            if (jamSekarang >= 22 || jamSekarang < 5) {
+                plantMsg.innerText = "Hoammm... sudah malam kak, aku tidur dulu ya. Jangan lupa istirahat juga, besok kan ada kuliah pagi.. 😴";
+                plantAdv.innerText = "REKOMENDASI: MODE HEMAT ENERGI"; plantAva.innerText = "😴";
+                statusPulse.className = "absolute bottom-0 right-0 w-3.5 h-3.5 bg-purple-500 rounded-full border-2 border-white";
+            } else if (ultrasonik < 5) {
+                plantMsg.innerText = "WADUH! Air di tangki sudah mau tumpah-tumpah nih! Matikan kerannya kak! 🌊";
+                plantAdv.innerText = "REKOMENDASI: MATIKAN PENGISIAN TANGKI"; plantAva.innerText = "😰";
+                statusPulse.className = "absolute bottom-0 right-0 w-3.5 h-3.5 bg-red-600 rounded-full border-2 border-white animate-ping";
+            } else if (document.getElementById('wDesc').innerText.includes("Hujan")) {
+                plantMsg.innerText = "Asikkk, di luar lagi hujan! Udaranya sejuk banget, aku nggak perlu disiram dulu ya kak.. 🌧️";
+                plantAdv.innerText = "REKOMENDASI: HEMAT AIR TANGKI"; plantAva.innerText = "😇";
+                statusPulse.className = "absolute bottom-0 right-0 w-3.5 h-3.5 bg-blue-400 rounded-full border-2 border-white";
+            } else if (humTanah < 30 && percentUltra < 20) {
+                plantMsg.innerText = "Duh, gawat! Aku haus banget tapi sisa air di tangki juga kritis. Tolong aku kak, isiin airnya.. 😭";
+                plantAdv.innerText = "REKOMENDASI: ISI ULANG TANGKI SEGERA"; plantAva.innerText = "🥀";
+                statusPulse.className = "absolute bottom-0 right-0 w-3.5 h-3.5 bg-red-500 rounded-full border-2 border-white animate-ping";
+            } else if (humTanah < 30) {
+                plantMsg.innerText = "Tenggorokan kering nih kak.. siram aku dong, stok air di tangki kita masih banyak kok! ✨";
+                plantAdv.innerText = "REKOMENDASI: NYALAKAN POMPA"; plantAva.innerText = "🥺";
+                statusPulse.className = "absolute bottom-0 right-0 w-3.5 h-3.5 bg-yellow-500 rounded-full border-2 border-white animate-pulse";
+            } else if (humTanah > 85) {
+                plantMsg.innerText = "Waduh, kebanyakan minum nih! Kenyang banget kak, jangan disiram dulu ya nanti aku kembung.. 🤢";
+                plantAdv.innerText = "REKOMENDASI: STOP PENYIRAMAN"; plantAva.innerText = "🥴";
+                statusPulse.className = "absolute bottom-0 right-0 w-3.5 h-3.5 bg-blue-600 rounded-full border-2 border-white";
+            } else {
+                plantMsg.innerText = "Wahh seger banget! Makasih ya udah jagain aku di Makassar yang panas ini. Aku sehat banget! 🥰";
+                plantAdv.innerText = "REKOMENDASI: PERTAHANKAN KONDISI"; plantAva.innerText = "🌿";
+                statusPulse.className = "absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-white animate-pulse";
+            }
+
+            // Smart Insight
+            const insights = [];
+            if (humTanah < 40) insights.push("Kelembaban tanah rendah (" + humTanah.toFixed(0) + "%) – pertimbangkan penyiraman");
+            if (percentUltra < 25) insights.push("Sisa air tangki " + Math.round(percentUltra) + "% – segera isi ulang");
+            if (humTanah >= 40 && humTanah <= 70 && percentUltra >= 25) insights.push("Semua parameter dalam batas optimal. Tanaman cabai dalam kondisi prima! 🌶️");
+            document.getElementById('smartInsightText').innerText = insights.join(' | ') || "Semua kondisi normal, tidak ada tindakan diperlukan.";
+
+            // Warning count
+            let warnings = 0;
+            if (humTanah < 30) warnings++;
+            if (percentUltra < 20) warnings++;
+            if (ultrasonik < 5) warnings++;
+            if (tetesAir < 500) warnings++;
+            document.getElementById('statWarningCount').innerText = warnings.toString().padStart(2,'0');
+            document.getElementById('statWarningDesc').innerText = warnings > 0 ? 'Ada ' + warnings + ' masalah terdeteksi' : 'Tidak ada masalah terdeteksi';
+
+            // --- KARTU TANAH ---
+            document.getElementById('valTanah').innerHTML = humTanah.toFixed(0) + '<span class="text-xl ml-1" style="color:var(--text2)">%</span>';
+            const barTanah = document.getElementById('barTanah');
+            barTanah.style.width = humTanah + '%';
+            if (humTanah < 40) {
+                barTanah.className = "h-full bg-gradient-to-r from-orange-500 to-amber-400 rounded-full transition-all duration-1000";
+                document.getElementById('statusTanahText').innerText = "KERING";
+                document.getElementById('statusTanahText').style.cssText = "display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:0.05em;background:#FFF7ED;color:#C2410C";
+                document.getElementById('iconTanah').className = "fa-solid fa-crack text-orange-500 text-base";
+            } else if (humTanah <= 70) {
+                barTanah.className = "h-full bg-gradient-to-r from-emerald-600 to-green-400 rounded-full transition-all duration-1000";
+                document.getElementById('statusTanahText').innerText = "IDEAL";
+                document.getElementById('statusTanahText').style.cssText = "display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:0.05em;background:#F0FDF4;color:#15803D";
+                document.getElementById('iconTanah').className = "fa-solid fa-seedling text-emerald-500 text-base animate-pulse";
+            } else {
+                barTanah.className = "h-full bg-gradient-to-r from-blue-500 to-sky-400 rounded-full transition-all duration-1000";
+                document.getElementById('statusTanahText').innerText = "BECEK";
+                document.getElementById('statusTanahText').style.cssText = "display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:0.05em;background:#EFF6FF;color:#1D4ED8";
+                document.getElementById('iconTanah').className = "fa-solid fa-water text-blue-500 text-base";
+            }
+
+            // --- KARTU ULTRASONIK ---
+            document.getElementById('valUltra').innerText = ultrasonik.toFixed(1);
+            document.getElementById('percentUltra').innerText = Math.round(percentUltra) + '%';
+            const barUltra = document.getElementById('barUltra');
+            barUltra.style.height = percentUltra + '%';
+            if (percentUltra <= 20) {
+                barUltra.className = "absolute bottom-0 left-0 w-full bg-gradient-to-t from-red-600 to-red-400 rounded-full transition-all duration-1000";
+                document.getElementById('statusUltra').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span> KRITIS';
+                document.getElementById('statusUltra').style.cssText = "display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;background:#FEF2F2;color:#DC2626";
+            } else if (percentUltra >= 90) {
+                barUltra.className = "absolute bottom-0 left-0 w-full bg-gradient-to-t from-emerald-500 to-emerald-400 rounded-full transition-all duration-1000";
+                document.getElementById('statusUltra').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> PENUH';
+                document.getElementById('statusUltra').style.cssText = "display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;background:#F0FDF4;color:#15803D";
+            } else {
+                barUltra.className = "absolute bottom-0 left-0 w-full bg-gradient-to-t from-blue-600 to-blue-400 rounded-full transition-all duration-1000";
+                document.getElementById('statusUltra').innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> NORMAL';
+                document.getElementById('statusUltra').style.cssText = "display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;text-transform:uppercase;background:#EFF6FF;color:#1D4ED8";
+            }
+
+            // --- KARTU TETES ---
+            document.getElementById('valTetes').innerText = tetesAir;
+            let topPos = (tetesAir / 4095) * 100;
+            if (topPos > 100) topPos = 100; if (topPos < 0) topPos = 0;
+            const waveBg = document.getElementById('waveBg');
+            const waveFg = document.getElementById('waveFg');
+            if (waveBg && waveFg) { waveBg.style.top = topPos + '%'; waveFg.style.top = topPos + '%'; }
+            const liquidTheme = document.getElementById('liquidTheme');
+            const elStatusTetes = document.getElementById('statusTetes');
+            const iconTetes = document.getElementById('iconTetes');
+            if (tetesAir > 3000) {
+                liquidTheme.className = "liquid-container theme-kering";
+                elStatusTetes.innerHTML = '<span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span> KERING';
+                elStatusTetes.style.cssText = "width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:700;padding:8px 16px;border-radius:12px;background:#FFF7ED;color:#C2410C;border:1px solid #FED7AA";
+                iconTetes.className = "fa-solid fa-droplet-slash text-orange-500 text-base";
+            } else if (tetesAir > 1500) {
+                liquidTheme.className = "liquid-container theme-lembab";
+                elStatusTetes.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span> LEMBAB';
+                elStatusTetes.style.cssText = "width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:700;padding:8px 16px;border-radius:12px;background:#F0FDF4;color:#15803D;border:1px solid #BBF7D0";
+                iconTetes.className = "fa-solid fa-leaf text-emerald-500 text-base";
+            } else {
+                liquidTheme.className = "liquid-container theme-basah";
+                elStatusTetes.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-600 animate-ping absolute"></span><span class="w-2 h-2 rounded-full bg-blue-600 relative"></span> BASAH';
+                elStatusTetes.style.cssText = "width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:700;padding:8px 16px;border-radius:12px;background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE";
+                iconTetes.className = "fa-solid fa-water text-blue-600 text-base animate-bounce";
+            }
+
+            // Online status
+            document.getElementById('statSystemStatus').innerText = "Online";
+            document.getElementById('statSystemDot').className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+
+        }
+    } catch(err) {
+        console.error("Gagal menarik data:", err);
+        document.getElementById('statSystemStatus').innerText = "Offline";
+        document.getElementById('statSystemDot').className = "w-2 h-2 rounded-full bg-red-500";
+        if (!lastWarnState.offline) {
+            showToast('❌ Koneksi ke server terputus! Memeriksa ulang...', 'err', 0);
+            lastWarnState.offline = true;
+        }
+    }
+}
+
+// ============================================================
+// CUACA
+// ============================================================
+async function fetchRealWeather() {
+    try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=-5.1476&longitude=119.4327&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code,is_day&timezone=auto`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const c = data.current;
+        document.getElementById('wTemp').innerText = Math.round(c.temperature_2m);
+        document.getElementById('wHum').innerText = c.relative_humidity_2m + '%';
+        document.getElementById('wWind').innerText = c.wind_speed_10m + ' km/h';
+        document.getElementById('wRain').innerText = c.precipitation + ' mm';
+        document.getElementById('sumTemp').innerText = Math.round(c.temperature_2m) + ' °C';
+        const wDesc = document.getElementById('wDesc');
+        const wIcon = document.getElementById('wIcon');
+        const code = c.weather_code;
+        if (code === 0) { wDesc.innerText = "Cerah, Makassar ID"; wIcon.className = c.is_day ? "fa-solid fa-sun text-5xl text-yellow-400" : "fa-solid fa-moon text-5xl text-gray-400"; }
+        else if (code <= 3) { wDesc.innerText = "Cerah Berawan, Makassar ID"; wIcon.className = "fa-solid fa-cloud-sun text-5xl text-gray-400"; }
+        else if (code >= 51 && code <= 67) { wDesc.innerText = "Hujan Ringan, Makassar ID"; wIcon.className = "fa-solid fa-cloud-rain text-5xl text-blue-400"; }
+        else if (code >= 80 && code <= 99) { wDesc.innerText = "Badai / Hujan Lebat, Makassar ID"; wIcon.className = "fa-solid fa-cloud-bolt text-5xl text-gray-700"; }
+        else { wDesc.innerText = "Mendung, Makassar ID"; wIcon.className = "fa-solid fa-cloud text-5xl text-gray-400"; }
+    } catch(e) { document.getElementById('wDesc').innerText = "Gagal memuat cuaca"; }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+    initSparklines();
+    fetchSensorData();
+    fetchRealWeather();
+});
+setInterval(fetchSensorData, 2000);
+setInterval(fetchRealWeather, 3600000);
+
+// ============================================================
+// MOBILE MENU TOGGLE
+// ============================================================
+function toggleMobileMenu() {
+    const menu = document.getElementById('mobileMenu');
+    if (menu.classList.contains('hidden')) {
+        menu.classList.remove('hidden');
+        menu.classList.add('flex');
+    } else {
+        menu.classList.add('hidden');
+        menu.classList.remove('flex');
+    }
+}
+
+</script>
+</body>
+</html>

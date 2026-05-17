@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grafik Analisis - Smart Agriculture</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #F0F4F8;
+            --surface: #FFFFFF;
+            --surface2: #F8FAFC;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text2: #64748B;
+            --primary: #0052CC;
+            --primary-light: #EFF6FF;
+            --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.04);
+            --shadow-lg: 0 8px 40px rgba(0,0,0,0.10);
+        }
+        [data-theme="dark"] {
+            --bg: #0D1117;
+            --surface: #161B22;
+            --surface2: #21262D;
+            --border: #30363D;
+            --text: #E6EDF3;
+            --text2: #8B949E;
+            --primary: #58A6FF;
+            --primary-light: #1C2A3A;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
+            --shadow-lg: 0 8px 40px rgba(0,0,0,0.4);
+        }
+
+        * { box-sizing: border-box; transition: background-color 0.3s, border-color 0.3s, color 0.2s; }
+
+        body {
+            background-color: var(--bg);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .mono { font-family: 'Space Mono', monospace; }
+
+        /* NAVBAR */
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            position: sticky; top: 0; z-index: 100;
+        }
+        .nav-link { color: var(--text2); font-weight: 700; font-size: 14px; transition: color 0.2s; text-decoration: none; }
+        .nav-link:hover { color: var(--primary); }
+        .nav-link.active { color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 4px; }
+
+        /* PAGE LOAD */
+        @keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+        .fade-up { animation: fadeUp 0.5s ease forwards; opacity: 0; }
+        .fade-up:nth-child(1){animation-delay:.05s}
+        .fade-up:nth-child(2){animation-delay:.10s}
+        .fade-up:nth-child(3){animation-delay:.15s}
+        .fade-up:nth-child(4){animation-delay:.20s}
+        .fade-up:nth-child(5){animation-delay:.25s}
+
+        /* CHART CARDS */
+        .chart-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            transition: box-shadow 0.3s, transform 0.3s;
+        }
+        .chart-card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+        .chart-card-header {
+            padding: 22px 24px 0;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+        .chart-body { padding: 20px 24px 24px; }
+
+        /* STAT CARD */
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.25s, transform 0.25s;
+        }
+        .stat-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+
+        /* ICON BOX */
+        .icon-box {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; color: white; flex-shrink: 0;
+        }
+
+        /* FILTER BUTTONS */
+        .filter-input {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 7px 12px;
+            font-size: 12px;
+            color: var(--text);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .filter-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,82,204,0.10); }
+
+        .quick-btn {
+            padding: 7px 14px; border-radius: 10px; font-size: 11px; font-weight: 800;
+            border: 1px solid var(--border); background: var(--surface2); color: var(--text2);
+            cursor: pointer; transition: all 0.2s; font-family: 'Plus Jakarta Sans', sans-serif;
+            letter-spacing: 0.02em;
+        }
+        .quick-btn:hover, .quick-btn.active {
+            background: var(--primary); color: white; border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0,82,204,0.25);
+        }
+
+        /* CHART TYPE TOGGLE */
+        .chart-type-btn {
+            width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--surface2); color: var(--text2); font-size: 12px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+        }
+        .chart-type-btn:hover, .chart-type-btn.active {
+            background: var(--primary); color: white; border-color: var(--primary);
+        }
+
+        /* TOAST */
+        #toastContainer {
+            position: fixed; top: 76px; right: 20px; z-index: 9999;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .toast {
+            min-width: 280px; padding: 12px 16px; border-radius: 12px;
+            font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.13); cursor: pointer;
+            animation: slideIn 0.35s cubic-bezier(0.175,0.885,0.32,1.275);
+        }
+        .toast.toast-ok   { background:#F0FDF4; border:1px solid #BBF7D0; color:#15803D; }
+        .toast.toast-warn { background:#FFFBEB; border:1px solid #FDE68A; color:#D97706; }
+        .toast.toast-err  { background:#FEF2F2; border:1px solid #FECACA; color:#DC2626; }
+        .toast.toast-info { background:#EFF6FF; border:1px solid #BFDBFE; color:#1D4ED8; }
+        [data-theme="dark"] .toast.toast-ok   { background:#071C0F; border-color:#166534; color:#86EFAC; }
+        [data-theme="dark"] .toast.toast-warn { background:#1C1205; border-color:#92400E; color:#FCD34D; }
+        [data-theme="dark"] .toast.toast-err  { background:#1C0808; border-color:#991B1B; color:#FCA5A5; }
+        [data-theme="dark"] .toast.toast-info { background:#071224; border-color:#1E3A5F; color:#93C5FD; }
+        .toast.removing { animation: slideOut 0.3s ease forwards; }
+        @keyframes slideIn { from{opacity:0;transform:translateX(80px)} to{opacity:1;transform:translateX(0)} }
+        @keyframes slideOut { from{opacity:1;transform:translateX(0)} to{opacity:0;transform:translateX(80px)} }
+
+        /* BADGE */
+        .badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 10px; font-weight: 800; padding: 3px 8px;
+            border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em;
+        }
+        .badge-live { background:#F0FDF4; color:#15803D; }
+        .badge-paused { background:#FFF7ED; color:#C2410C; }
+        [data-theme="dark"] .badge-live { background:#071C0F; color:#86EFAC; }
+        [data-theme="dark"] .badge-paused { background:#1C0E04; color:#FCD34D; }
+
+        /* REALTIME INDICATOR */
+        .rt-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #10B981; animation: rtPulse 2s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+        @keyframes rtPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+        .rt-dot.paused { background: #F59E0B; animation: none; }
+
+        /* LEGEND DOT */
+        .leg-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar{width:5px;height:5px}
+        ::-webkit-scrollbar-track{background:var(--surface2)}
+        ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+        /* DOWNLOAD BTN */
+        .dl-btn {
+            width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--surface2); color: var(--text2); font-size: 11px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; text-decoration: none;
+        }
+        .dl-btn:hover { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+
+        /* RANGE PILL (annotation helper) */
+        .range-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+            border: 1px dashed;
+        }
+    </style>
+</head>
+<body class="pb-20">
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer"></div>
+
+<!-- ====== NAVBAR (identik dengan index v2) ====== -->
+<nav class="navbar px-6 py-3.5 flex justify-between items-center relative">
+    <div class="flex items-center gap-8">
+        <div class="flex items-center gap-2.5 font-black text-lg" style="color:var(--primary)">
+            <i class="fa-solid fa-seedling text-xl"></i>
+            <span>Smart Agriculture</span>
+        </div>
+        <div class="hidden md:flex items-center gap-6">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/historical-data" class="nav-link">Data Historis</a>
+            <a href="/grafik" class="nav-link active">Grafik Analisis</a>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+        <button onclick="toggleDark()" class="w-9 h-9 rounded-xl flex items-center justify-center hover:opacity-80 transition" style="border:1px solid var(--border);background:var(--surface)">
+            <i id="darkIcon" class="fa-solid fa-moon text-sm" style="color:var(--text2)"></i>
+        </button>
+
+        <button id="hamburgerBtn" class="md:hidden w-9 h-9 rounded-xl flex items-center justify-center hover:opacity-80 transition" style="border:1px solid var(--border);background:var(--surface)">
+            <i class="fa-solid fa-bars text-sm" style="color:var(--text2)"></i>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-2.5 pl-3" style="border-left:1px solid var(--border)">
+            <div class="text-right">
+                <p class="text-xs font-black leading-tight" style="color:var(--text)">Admin User</p>
+                <p class="text-[10px] font-bold" style="color:var(--primary)">KELOMPOK 2</p>
+            </div>
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold" style="background:var(--primary)">A</div>
+        </div>
+
+        <a href="/logout" class="w-9 h-9 rounded-xl flex items-center justify-center text-red-400 hover:bg-red-50 transition" style="border:1px solid var(--border)">
+            <i class="fa-solid fa-power-off text-sm"></i>
+        </a>
+    </div>
+
+    <div id="mobileMenu" class="hidden absolute top-full left-0 w-full flex-col shadow-lg z-50" style="background:var(--surface); border-top:1px solid var(--border);">
+        <a href="/" class="p-4" style="border-bottom:1px solid var(--border); color:var(--text)">Dashboard</a>
+        <a href="/historical-data" class="p-4 font-bold" style="border-bottom:1px solid var(--border); color:var(--primary)">Data Historis</a>
+        <a href="/grafik" class="p-4" style="color:var(--text)">Grafik Analisis</a>
+    </div>
+</nav>
+
+<script>
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    hamburgerBtn.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+        mobileMenu.classList.toggle('flex');
+    });
+</script>
+<!-- ====== MAIN ====== -->
+<main class="max-w-[1440px] mx-auto px-5 mt-7 pb-4">
+
+    <!-- PAGE HEADER + FILTER BAR -->
+    <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-5 mb-6 fade-up">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <div class="w-1 h-6 rounded-full" style="background:var(--primary)"></div>
+                <p class="text-xs font-black uppercase tracking-widest" style="color:var(--primary)">Smart Agriculture</p>
+            </div>
+            <h1 class="text-2xl font-black" style="color:var(--text)">Grafik Analisis Sensor</h1>
+            <p class="text-sm mt-0.5" style="color:var(--text2)">Visualisasi tren data IoT kebun cabai secara berkala</p>
+        </div>
+
+        <!-- FILTER BAR -->
+        <div class="flex flex-wrap items-center gap-2.5 p-3 rounded-2xl w-full xl:w-auto" style="background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow)">
+            <!-- Quick presets -->
+            <div class="flex gap-1.5" style="border-right:1px solid var(--border);padding-right:10px">
+                <button id="qbHari"   class="quick-btn active" onclick="setQuickFilter('hari')">Hari Ini</button>
+                <button id="qbMinggu" class="quick-btn" onclick="setQuickFilter('minggu')">7 Hari</button>
+                <button id="qbBulan"  class="quick-btn" onclick="setQuickFilter('bulan')">30 Hari</button>
+            </div>
+            <!-- Date range -->
+            <div class="flex items-center gap-2">
+                <label class="text-[10px] font-black uppercase" style="color:var(--text2)">Dari</label>
+                <input type="date" id="startDate" class="filter-input">
+                <label class="text-[10px] font-black uppercase" style="color:var(--text2)">s/d</label>
+                <input type="date" id="endDate" class="filter-input">
+            </div>
+            <!-- Actions -->
+            <div class="flex gap-2" style="padding-left:4px;border-left:1px solid var(--border)">
+                <button onclick="terapkanFilter()" class="quick-btn" style="background:var(--primary);color:white;border-color:var(--primary)">
+                    <i class="fa-solid fa-check mr-1"></i>Terapkan
+                </button>
+                <button onclick="resetGrafik()" class="quick-btn" title="Kembali ke Real-time">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+            </div>
+            <!-- Realtime indicator -->
+            <div class="flex items-center gap-2 pl-2">
+                <div class="rt-dot" id="rtDot"></div>
+                <span id="rtLabel" class="badge badge-live">LIVE</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUMMARY STAT CARDS -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 fade-up">
+        <!-- Kelembaban Tanah -->
+        <div class="stat-card">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">Avg Kel. Tanah</p>
+                <div class="icon-box" style="background:linear-gradient(135deg,#34D399,#059669)"><i class="fa-solid fa-seedling text-sm"></i></div>
+            </div>
+            <h2 id="sAvgTanah" class="text-2xl font-black mono" style="color:var(--text)">--</h2>
+            <div class="flex items-center gap-2 mt-2">
+                <span id="sAvgTanahBadge" class="badge" style="background:var(--surface2);color:var(--text2)">--</span>
+            </div>
+        </div>
+        <!-- Min / Max Tanah -->
+        <div class="stat-card">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">Min / Max Tanah</p>
+                <div class="icon-box" style="background:linear-gradient(135deg,#FCD34D,#D97706)"><i class="fa-solid fa-chart-line text-sm"></i></div>
+            </div>
+            <div class="flex items-baseline gap-2">
+                <h2 id="sMinTanah" class="text-xl font-black mono text-red-400">--</h2>
+                <span class="text-xs font-bold" style="color:var(--text2)">/</span>
+                <h2 id="sMaxTanah" class="text-xl font-black mono text-emerald-500">--</h2>
+            </div>
+            <p class="text-[10px] mt-2 font-semibold" style="color:var(--text2)">% kelembaban tanah</p>
+        </div>
+        <!-- Avg Ultrasonik -->
+        <div class="stat-card">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">Avg Tangki</p>
+                <div class="icon-box" style="background:linear-gradient(135deg,#60A5FA,#2563EB)"><i class="fa-solid fa-water text-sm"></i></div>
+            </div>
+            <h2 id="sAvgUltra" class="text-2xl font-black mono" style="color:var(--text)">--</h2>
+            <p class="text-[10px] mt-2 font-semibold" style="color:var(--text2)">cm jarak ke sensor</p>
+        </div>
+        <!-- Total Data Points -->
+        <div class="stat-card">
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">Data Points</p>
+                <div class="icon-box" style="background:linear-gradient(135deg,#A78BFA,#7C3AED)"><i class="fa-solid fa-database text-sm"></i></div>
+            </div>
+            <h2 id="sDataPts" class="text-2xl font-black mono" style="color:var(--text)">--</h2>
+            <p class="text-[10px] mt-2 font-semibold" style="color:var(--text2)">titik data dimuat</p>
+        </div>
+    </div>
+
+    <!-- CHART GRID -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- 1. CHART KELEMBABAN TANAH (Full width) -->
+        <div class="chart-card md:col-span-2 fade-up">
+            <div class="chart-card-header">
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <div class="leg-dot" style="background:#10B981"></div>
+                        <p class="text-[11px] font-black uppercase tracking-widest text-emerald-500">Parameter Utama</p>
+                    </div>
+                    <h3 class="text-lg font-black" style="color:var(--text)">Kelembaban Tanah <span class="text-base font-semibold" style="color:var(--text2)">(%)</span></h3>
+                    <!-- Annotation legend -->
+                    <div class="flex items-center gap-4 mt-2">
+                        <span class="range-pill" style="color:#F59E0B;border-color:#FCD34D;background:rgba(251,191,36,0.08)">
+                            <i class="fa-solid fa-minus text-[8px]"></i> Batas Kering 40%
+                        </span>
+                        <span class="range-pill" style="color:#3B82F6;border-color:#93C5FD;background:rgba(147,197,253,0.08)">
+                            <i class="fa-solid fa-minus text-[8px]"></i> Batas Basah 70%
+                        </span>
+                        <span class="range-pill" style="color:#10B981;border-color:#6EE7B7;background:rgba(110,231,183,0.08)">
+                            <i class="fa-solid fa-square text-[8px]"></i> Zona Ideal
+                        </span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0 ml-4">
+                    <!-- Chart type toggle -->
+                    <button class="chart-type-btn active" id="typeLineT" onclick="setChartType('tanah','line')" title="Line Chart"><i class="fa-solid fa-chart-line"></i></button>
+                    <button class="chart-type-btn" id="typeBarT" onclick="setChartType('tanah','bar')" title="Bar Chart"><i class="fa-solid fa-chart-bar"></i></button>
+                    <!-- Download -->
+                    <button class="dl-btn" onclick="downloadChart('chartTanah','kelembaban_tanah')" title="Download PNG"><i class="fa-solid fa-download"></i></button>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div class="relative" style="height:300px"><canvas id="chartTanah"></canvas></div>
+            </div>
+        </div>
+
+        <!-- 2. CHART ULTRASONIK -->
+        <div class="chart-card fade-up">
+            <div class="chart-card-header">
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <div class="leg-dot" style="background:#3B82F6"></div>
+                        <p class="text-[11px] font-black uppercase tracking-widest text-blue-500">Kapasitas Irigasi</p>
+                    </div>
+                    <h3 class="text-base font-black" style="color:var(--text)">Level Air Tangki <span class="text-sm font-semibold" style="color:var(--text2)">(cm)</span></h3>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0 ml-4">
+                    <button class="chart-type-btn" id="typeLineU" onclick="setChartType('ultra','line')" title="Line Chart"><i class="fa-solid fa-chart-line"></i></button>
+                    <button class="chart-type-btn active" id="typeBarU" onclick="setChartType('ultra','bar')" title="Bar Chart"><i class="fa-solid fa-chart-bar"></i></button>
+                    <button class="dl-btn" onclick="downloadChart('chartTangki','tangki_ultrasonik')" title="Download PNG"><i class="fa-solid fa-download"></i></button>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div class="relative" style="height:260px"><canvas id="chartTangki"></canvas></div>
+            </div>
+        </div>
+
+        <!-- 3. CHART TETES AIR -->
+        <div class="chart-card fade-up">
+            <div class="chart-card-header">
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <div class="leg-dot" style="background:#F97316"></div>
+                        <p class="text-[11px] font-black uppercase tracking-widest text-orange-500">Sensor Kapasitif</p>
+                    </div>
+                    <h3 class="text-base font-black" style="color:var(--text)">Level Air Media <span class="text-sm font-semibold" style="color:var(--text2)">(raw)</span></h3>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0 ml-4">
+                    <button class="chart-type-btn active" id="typeLineTt" onclick="setChartType('tetes','line')" title="Line Chart"><i class="fa-solid fa-chart-line"></i></button>
+                    <button class="chart-type-btn" id="typeBarTt" onclick="setChartType('tetes','bar')" title="Bar Chart"><i class="fa-solid fa-chart-bar"></i></button>
+                    <button class="dl-btn" onclick="downloadChart('chartTetes','level_air')" title="Download PNG"><i class="fa-solid fa-download"></i></button>
+                </div>
+            </div>
+            <div class="chart-body">
+                <div class="relative" style="height:260px"><canvas id="chartTetes"></canvas></div>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<!-- FOOTER -->
+<footer class="mt-12 py-7 px-6" style="background:var(--surface);border-top:1px solid var(--border)">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-2 font-black" style="color:var(--primary)">
+            <i class="fa-solid fa-seedling"></i><span>Smart Agriculture</span>
+        </div>
+        <p class="text-xs text-center" style="color:var(--text2)">© 2026 Smart Agriculture System. Made by <span class="font-black" style="color:var(--primary)">Tekom C – Kelompok 2</span></p>
+        <div class="flex gap-4" style="color:var(--text2)">
+            <a href="#" class="hover:text-blue-500 transition"><i class="fa-brands fa-github"></i></a>
+            <a href="#" class="hover:text-pink-500 transition"><i class="fa-brands fa-instagram"></i></a>
+            <a href="#" class="hover:text-blue-600 transition"><i class="fa-brands fa-linkedin"></i></a>
+        </div>
+    </div>
+</footer>
+
+<script>
+// =======================================================
+// DARK MODE
+// =======================================================
+let darkMode = false;
+function toggleDark() {
+    darkMode = !darkMode;
+    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    document.getElementById('darkIcon').className = darkMode ? 'fa-solid fa-sun text-sm text-yellow-400' : 'fa-solid fa-moon text-sm';
+    // Update chart colors
+    const gridColor  = darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+    const tickColor  = darkMode ? '#8B949E' : '#94A3B8';
+    [chartTanah, chartTangki, chartTetes].forEach(c => {
+        c.options.scales.x.ticks.color = tickColor;
+        c.options.scales.y.ticks.color = tickColor;
+        c.options.scales.y.grid.color  = gridColor;
+        c.update('none');
+    });
+}
+
+// =======================================================
+// TOAST
+// =======================================================
+function showToast(msg, type = 'info', dur = 4000) {
+    const icons = { ok:'fa-circle-check', warn:'fa-triangle-exclamation', err:'fa-circle-xmark', info:'fa-circle-info' };
+    const el = document.createElement('div');
+    el.className = `toast toast-${type}`;
+    el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${msg}</span><i class="fa-solid fa-xmark ml-auto opacity-40"></i>`;
+    el.onclick = () => { el.classList.add('removing'); setTimeout(() => el.remove(), 300); };
+    document.getElementById('toastContainer').appendChild(el);
+    if (dur > 0) setTimeout(() => { if (el.parentNode) { el.classList.add('removing'); setTimeout(() => el.remove(), 300); } }, dur);
+}
+
+// =======================================================
+// CHART SETUP
+// =======================================================
+Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+
+// Helpers
+function makeGradient(ctx, h, c1, c2) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, c1); g.addColorStop(1, c2); return g;
+}
+
+function gridColor()  { return darkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)'; }
+function tickColor()  { return darkMode ? '#8B949E' : '#94A3B8'; }
+
+const baseOptions = (extraAnnotations = {}) => ({
+    responsive: true, maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+        legend: { display: false },
+        tooltip: {
+            backgroundColor: darkMode ? '#1C2A3A' : 'rgba(15,23,42,0.92)',
+            titleFont: { size: 11, family: "'Space Mono', monospace", weight: '700' },
+            bodyFont:  { size: 13, family: "'Plus Jakarta Sans'", weight: '800' },
+            padding: 12, cornerRadius: 10, displayColors: false,
+            titleColor: '#94A3B8', bodyColor: '#F8FAFC',
+        },
+        annotation: extraAnnotations
+    },
+    scales: {
+        x: {
+            grid: { display: false },
+            ticks: { color: tickColor(), font: { size: 10, family: "'Space Mono'" }, maxRotation: 40, minRotation: 20, maxTicksLimit: 12 }
+        },
+        y: {
+            grid: { color: gridColor(), borderDash: [4,4] },
+            ticks: { color: tickColor(), font: { size: 10, family: "'Space Mono'" } },
+            beginAtZero: true
+        }
+    }
+});
+
+// Tanah annotations (zona ideal)
+const tanahAnnotations = {
+    annotations: {
+        zoneLower: {
+            type: 'box', yMin: 40, yMax: 70,
+            backgroundColor: 'rgba(16,185,129,0.06)',
+            borderColor: 'transparent', borderWidth: 0,
+        },
+        lineKering: {
+            type: 'line', yMin: 40, yMax: 40,
+            borderColor: '#F59E0B', borderWidth: 1.5, borderDash: [6,3],
+            label: { content: 'Batas Kering 40%', enabled: true, position: 'start', font: { size: 10, family: "'Plus Jakarta Sans'", weight: '700' }, color: '#F59E0B', backgroundColor: 'transparent' }
+        },
+        lineBasah: {
+            type: 'line', yMin: 70, yMax: 70,
+            borderColor: '#3B82F6', borderWidth: 1.5, borderDash: [6,3],
+            label: { content: 'Batas Basah 70%', enabled: true, position: 'start', font: { size: 10, family: "'Plus Jakarta Sans'", weight: '700' }, color: '#3B82F6', backgroundColor: 'transparent' }
+        }
+    }
+};
+
+// Canvas refs
+const ctxT  = document.getElementById('chartTanah').getContext('2d');
+const ctxTk = document.getElementById('chartTangki').getContext('2d');
+const ctxTt = document.getElementById('chartTetes').getContext('2d');
+
+const gradT  = makeGradient(ctxT,  300, 'rgba(16,185,129,0.35)', 'rgba(16,185,129,0.0)');
+const gradTk = makeGradient(ctxTk, 280, 'rgba(59,130,246,0.7)', 'rgba(59,130,246,0.15)');
+const gradTt = makeGradient(ctxTt, 280, 'rgba(249,115,22,0.35)', 'rgba(249,115,22,0.0)');
+
+// =======================================================
+// DATASET DENGAN FONDASI (base: 26) BIAR BATANG GAK NGGANTUNG
+// =======================================================
+const DATASET_T = { data:[], borderColor:'#10B981', backgroundColor: gradT, borderWidth:2.5, fill:true, tension:0.4, pointRadius:0, pointHoverRadius:5, pointBackgroundColor:'#fff', pointBorderColor:'#10B981', pointBorderWidth:2 };
+const DATASET_TK = { data:[], backgroundColor: gradTk, borderRadius:5, borderSkipped:false, barPercentage:0.55, base: 26 };
+const DATASET_TT = { data:[], borderColor:'#F97316', backgroundColor: gradTt, borderWidth:2.5, fill:true, tension:0.4, pointRadius:0, pointHoverRadius:5, pointBackgroundColor:'#fff', pointBorderColor:'#F97316', pointBorderWidth:2 };
+
+// =======================================================
+// OPSI KHUSUS TANGKI (VIP) - SUMBU Y DIBALIK
+// =======================================================
+let opsiTangki = baseOptions();
+opsiTangki.scales.y.min = 0;
+opsiTangki.scales.y.max = 26;
+opsiTangki.scales.y.reverse = true; // <-- INI YANG BIKIN 0 DI ATAS, 26 DI BAWAH
+
+let chartTanah = new Chart(ctxT, { type:'line', data:{ labels:[], datasets:[{ ...DATASET_T }] }, options: baseOptions(tanahAnnotations) });
+let chartTangki = new Chart(ctxTk, { type:'bar',  data:{ labels:[], datasets:[{ ...DATASET_TK }] }, options: opsiTangki });
+let chartTetes  = new Chart(ctxTt, { type:'line', data:{ labels:[], datasets:[{ ...DATASET_TT }] }, options: baseOptions() });
+
+// Store chart types
+let chartTypes = { tanah:'line', ultra:'bar', tetes:'line' };
+
+// =======================================================
+// CHART TYPE TOGGLE
+// =======================================================
+function setChartType(which, type) {
+    chartTypes[which] = type;
+    let chart, ctx, grad, ds, btnLine, btnBar;
+    if (which === 'tanah') {
+        chart=chartTanah; ctx=ctxT; grad=gradT; ds={...DATASET_T};
+        btnLine=document.getElementById('typeLineT'); btnBar=document.getElementById('typeBarT');
+    } else if (which === 'ultra') {
+        chart=chartTangki; ctx=ctxTk; grad=gradTk; ds={...DATASET_TK};
+        btnLine=document.getElementById('typeLineU'); btnBar=document.getElementById('typeBarU');
+    } else {
+        chart=chartTetes; ctx=ctxTt; grad=gradTt; ds={...DATASET_TT};
+        btnLine=document.getElementById('typeLineTt'); btnBar=document.getElementById('typeBarTt');
+    }
+
+    const prevData = chart.data.datasets[0].data;
+    const prevLabels = chart.data.labels;
+
+    btnLine.classList.toggle('active', type==='line');
+    btnBar.classList.toggle('active', type==='bar');
+
+    // Re-create chart with new type
+    chart.destroy();
+    if (type === 'line') {
+        ds.data = prevData;
+        if (which === 'tanah') {
+            chartTanah = new Chart(ctx, { type:'line', data:{ labels:prevLabels, datasets:[ds] }, options: baseOptions(tanahAnnotations) });
+        } else if (which === 'ultra') {
+            ds.backgroundColor = 'rgba(59,130,246,0.15)'; ds.borderColor='#3B82F6'; ds.borderWidth=2.5; ds.fill=true; ds.tension=0.4; ds.pointRadius=0; ds.pointHoverRadius=5;
+            
+            // Setting Sumbu Y untuk Mode Garis (Line) Tangki
+            let opsiTangkiLine = baseOptions();
+            opsiTangkiLine.scales.y.min = 0;
+            opsiTangkiLine.scales.y.max = 26;
+            opsiTangkiLine.scales.y.reverse = true;
+            
+            chartTangki = new Chart(ctx, { type:'line', data:{ labels:prevLabels, datasets:[ds] }, options: opsiTangkiLine });
+        } else {
+            chartTetes = new Chart(ctx, { type:'line', data:{ labels:prevLabels, datasets:[ds] }, options: baseOptions() });
+        }
+    } else {
+        if (which === 'tanah') {
+            ds.backgroundColor = makeGradient(ctx, 300, 'rgba(16,185,129,0.65)', 'rgba(16,185,129,0.2)'); ds.borderRadius=5; ds.barPercentage=0.6;
+            delete ds.borderColor; delete ds.fill; delete ds.tension;
+            chartTanah = new Chart(ctx, { type:'bar', data:{ labels:prevLabels, datasets:[ds] }, options: baseOptions(tanahAnnotations) });
+        } else if (which === 'ultra') {
+            
+            // Setting Sumbu Y untuk Mode Batang (Bar) Tangki
+            let opsiTangkiBar = baseOptions();
+            opsiTangkiBar.scales.y.min = 0;
+            opsiTangkiBar.scales.y.max = 26;
+            opsiTangkiBar.scales.y.reverse = true;
+            
+            chartTangki = new Chart(ctx, { type:'bar', data:{ labels:prevLabels, datasets:[{...DATASET_TK, data:prevData}] }, options: opsiTangkiBar });
+        } else {
+            ds.backgroundColor = makeGradient(ctx, 280, 'rgba(249,115,22,0.65)', 'rgba(249,115,22,0.2)'); ds.borderRadius=5; ds.barPercentage=0.6;
+            delete ds.borderColor; delete ds.fill; delete ds.tension;
+            chartTetes = new Chart(ctx, { type:'bar', data:{ labels:prevLabels, datasets:[ds] }, options: baseOptions() });
+        }
+    }
+}
+
+// =======================================================
+// DOWNLOAD CHART
+// =======================================================
+function downloadChart(chartId, filename) {
+    const canvas = document.getElementById(chartId);
+    // Create a white-bg version
+    const tmpCanvas = document.createElement('canvas');
+    tmpCanvas.width = canvas.width; tmpCanvas.height = canvas.height;
+    const tCtx = tmpCanvas.getContext('2d');
+    tCtx.fillStyle = darkMode ? '#161B22' : '#FFFFFF';
+    tCtx.fillRect(0, 0, tmpCanvas.width, tmpCanvas.height);
+    tCtx.drawImage(canvas, 0, 0);
+    const a = document.createElement('a');
+    a.download = filename + '_' + new Date().toISOString().slice(0,10) + '.png';
+    a.href = tmpCanvas.toDataURL('image/png');
+    a.click();
+    showToast('📥 Grafik berhasil diunduh!', 'ok', 3000);
+}
+
+// =======================================================
+// FETCH & UPDATE DATA
+// =======================================================
+async function fetchDataGrafik(start = '', end = '') {
+    try {
+        let url = '/api/history';
+        if (start && end) url += `?start=${start}&end=${end}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.label_waktu && data.label_waktu.length > 0) {
+            const labels = data.label_waktu;
+            const tanah  = data.kel_tanah;
+            const ultra  = data.ultrasonik; // Balik narik data mentah aja
+            const tetes  = data.tetes_air;
+
+            // Update charts
+            [chartTanah, chartTangki, chartTetes].forEach((c, i) => {
+                c.data.labels = labels;
+                c.data.datasets[0].data = [tanah, ultra, tetes][i];
+                c.update('none');
+            });
+
+            // Update stat cards
+            const avgT = (tanah.reduce((a,b)=>a+b,0) / tanah.length).toFixed(1);
+            const minT = Math.min(...tanah).toFixed(1);
+            const maxT = Math.max(...tanah).toFixed(1);
+            const avgU = (ultra.reduce((a,b)=>a+b,0) / ultra.length).toFixed(1);
+
+            document.getElementById('sAvgTanah').innerText = avgT + '%';
+            document.getElementById('sMinTanah').innerText = minT + '%';
+            document.getElementById('sMaxTanah').innerText = maxT + '%';
+            document.getElementById('sAvgUltra').innerText = avgU + 'cm';
+            document.getElementById('sDataPts').innerText  = labels.length;
+
+            // Avg tanah badge
+            const avgTNum = parseFloat(avgT);
+            let badge = '';
+            if (avgTNum < 40)       badge = '<span class="badge" style="background:#FFF7ED;color:#C2410C">Rata-rata Kering</span>';
+            else if (avgTNum <= 70) badge = '<span class="badge" style="background:#F0FDF4;color:#15803D">Rata-rata Ideal ✓</span>';
+            else                    badge = '<span class="badge" style="background:#EFF6FF;color:#1D4ED8">Rata-rata Terlalu Basah</span>';
+            document.getElementById('sAvgTanahBadge').outerHTML = `<div id="sAvgTanahBadge">${badge}</div>`;
+
+            if (start && end) showToast('Filter berhasil diterapkan!', 'ok', 3000);
+        } else {
+            showToast('Tidak ada data pada rentang tanggal tersebut!', 'err');
+        }
+    } catch(err) {
+        console.error('Gagal ambil data grafik:', err);
+        showToast('Gagal terhubung ke server!', 'err', 0);
+    }
+}
+
+// =======================================================
+// FILTER LOGIC
+// =======================================================
+let autoInterval = null;
+let modeRealtime = true;
+
+function formatTgl(d) {
+    return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+}
+
+function setActiveQuick(id) {
+    ['qbHari','qbMinggu','qbBulan'].forEach(b => document.getElementById(b)?.classList.remove('active'));
+    if (id) document.getElementById(id)?.classList.add('active');
+}
+
+function setQuickFilter(tipe) {
+    const end = new Date(), start = new Date();
+    if (tipe === 'hari') {
+        setActiveQuick('qbHari');
+        showToast('📡 Mode Live Real-time aktif!', 'ok', 3000);
+        resetGrafik(); return;
+    } else if (tipe === 'minggu') {
+        start.setDate(end.getDate() - 7); setActiveQuick('qbMinggu');
+    } else if (tipe === 'bulan') {
+        start.setDate(end.getDate() - 30); setActiveQuick('qbBulan');
+    }
+    document.getElementById('startDate').value = formatTgl(start);
+    document.getElementById('endDate').value   = formatTgl(end);
+    terapkanFilter();
+}
+
+function terapkanFilter() {
+    const s = document.getElementById('startDate').value;
+    const e = document.getElementById('endDate').value;
+    if (!s || !e) { showToast('Pilih tanggal mulai dan akhir terlebih dahulu!', 'warn'); return; }
+    if (s === e) { showToast('📡 Untuk hari ini gunakan mode Live!', 'info'); resetGrafik(); return; }
+    clearInterval(autoInterval); autoInterval = null;
+    modeRealtime = false;
+    setRtIndicator(false);
+    fetchDataGrafik(s, e);
+}
+
+function resetGrafik() {
+    document.getElementById('startDate').value = '';
+    document.getElementById('endDate').value   = '';
+    setActiveQuick('qbHari');
+    jalankanRealtime();
+}
+
+function jalankanRealtime() {
+    modeRealtime = true;
+    setRtIndicator(true);
+    fetchDataGrafik();
+    clearInterval(autoInterval);
+    autoInterval = setInterval(() => fetchDataGrafik(), 3000);
+}
+
+function setRtIndicator(live) {
+    const dot   = document.getElementById('rtDot');
+    const label = document.getElementById('rtLabel');
+    if (live) {
+        dot.classList.remove('paused');
+        label.className = 'badge badge-live'; label.innerText = 'LIVE';
+    } else {
+        dot.classList.add('paused');
+        label.className = 'badge badge-paused'; label.innerText = 'PAUSED';
+    }
+}
+
+// GO!
+jalankanRealtime();
+</script>

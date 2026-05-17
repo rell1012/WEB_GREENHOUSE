@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Historis - Smart Agriculture</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #F0F4F8;
+            --surface: #FFFFFF;
+            --surface2: #F8FAFC;
+            --border: #E2E8F0;
+            --text: #1E293B;
+            --text2: #64748B;
+            --primary: #0052CC;
+            --primary-light: #EFF6FF;
+            --accent: #00C896;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        [data-theme="dark"] {
+            --bg: #0D1117;
+            --surface: #161B22;
+            --surface2: #21262D;
+            --border: #30363D;
+            --text: #E6EDF3;
+            --text2: #8B949E;
+            --primary: #58A6FF;
+            --primary-light: #1C2A3A;
+            --accent: #00C896;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.2);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        * { transition: background-color 0.3s, border-color 0.3s, color 0.2s; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text);
+            min-height: 100vh;
+        }
+        .mono { font-family: 'Space Mono', monospace; }
+
+        /* NAVBAR */
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav-link { color: var(--text2); font-weight: 700; font-size: 14px; transition: color 0.2s; text-decoration: none; }
+        .nav-link:hover { color: var(--primary); }
+        .nav-link.active { color: var(--primary); border-bottom: 2px solid var(--primary); padding-bottom: 4px; }
+
+        /* CARDS */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        /* PAGE LOAD ANIMATION */
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-up { animation: fadeUp 0.45s ease forwards; opacity: 0; }
+        .fade-up:nth-child(1) { animation-delay: 0.05s; }
+        .fade-up:nth-child(2) { animation-delay: 0.10s; }
+        .fade-up:nth-child(3) { animation-delay: 0.15s; }
+        .fade-up:nth-child(4) { animation-delay: 0.20s; }
+
+        /* TABLE */
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table thead th {
+            background: var(--surface2);
+            color: var(--text2);
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        .data-table thead th:first-child { border-radius: 0; }
+        .data-table tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+        }
+        .data-table tbody tr:last-child { border-bottom: none; }
+        .data-table tbody tr:hover { background: var(--primary-light); }
+        .data-table tbody td {
+            padding: 13px 20px;
+            font-size: 13px;
+            color: var(--text);
+            white-space: nowrap;
+        }
+
+        /* BADGE */
+        .badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 10px; font-weight: 800; padding: 3px 8px;
+            border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em;
+        }
+
+        /* STAT CARDS */
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: var(--surface2); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        /* SEARCH + FILTER */
+        .filter-input {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 13px;
+            color: var(--text);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .filter-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,82,204,0.1); }
+        [data-theme="dark"] .filter-input { background: var(--surface2); }
+
+        /* PAGINATION */
+        .page-btn {
+            width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+            background: var(--surface); color: var(--text2); font-size: 12px; font-weight: 700;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s; font-family: 'Space Mono', monospace;
+        }
+        .page-btn:hover { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+        .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        /* SKELETON LOADER */
+        @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+        .skeleton {
+            background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+            background-size: 800px 100%;
+            animation: shimmer 1.6s infinite;
+            border-radius: 6px;
+            height: 14px;
+        }
+
+        /* ROW NUMBER */
+        .row-num {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            color: var(--text2);
+            font-weight: 700;
+        }
+
+        /* SORT ICON */
+        .sort-btn { cursor: pointer; user-select: none; }
+        .sort-btn:hover { color: var(--primary); }
+        .sort-indicator { font-size: 9px; margin-left: 3px; opacity: 0.5; }
+        .sort-indicator.active { opacity: 1; color: var(--primary); }
+
+        /* CHIP FILTER */
+        .chip {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 11px; font-weight: 700; padding: 4px 10px;
+            border-radius: 999px; cursor: pointer; transition: all 0.2s;
+            border: 1px solid var(--border); background: var(--surface); color: var(--text2);
+        }
+        .chip:hover, .chip.active { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+
+        /* STATUS PILL untuk tiap kondisi tanah */
+        .pill-ideal { background: #F0FDF4; color: #15803D; }
+        .pill-kering { background: #FFF7ED; color: #C2410C; }
+        .pill-becek  { background: #EFF6FF; color: #1D4ED8; }
+        .pill-kritis { background: #FEF2F2; color: #DC2626; }
+        .pill-normal { background: #F0FDF4; color: #15803D; }
+        .pill-penuh  { background: #F0FDF4; color: #15803D; }
+        [data-theme="dark"] .pill-ideal { background: #071C0F; color: #86EFAC; }
+        [data-theme="dark"] .pill-kering { background: #1C0E04; color: #FCD34D; }
+        [data-theme="dark"] .pill-becek  { background: #071224; color: #93C5FD; }
+        [data-theme="dark"] .pill-kritis { background: #1C0808; color: #FCA5A5; }
+        [data-theme="dark"] .pill-normal { background: #071C0F; color: #86EFAC; }
+
+        /* EMPTY STATE */
+        .empty-state { text-align: center; padding: 64px 20px; }
+        .empty-state i { font-size: 48px; color: var(--border); margin-bottom: 16px; }
+        .empty-state p { color: var(--text2); font-size: 14px; }
+    </style>
+</head>
+<body class="pb-20">
+
+<!-- ====== NAVBAR (identik dengan index v2) ====== -->
+<nav class="navbar px-6 py-3.5 flex justify-between items-center relative">
+    <div class="flex items-center gap-8">
+        <div class="flex items-center gap-2.5 font-black text-lg" style="color:var(--primary)">
+            <i class="fa-solid fa-seedling text-xl"></i>
+            <span>Smart Agriculture</span>
+        </div>
+        <div class="hidden md:flex items-center gap-6">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/historical-data" class="nav-link active">Data Historis</a>
+            <a href="/grafik" class="nav-link">Grafik Analisis</a>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+        <button onclick="toggleDark()" class="w-9 h-9 rounded-xl flex items-center justify-center hover:opacity-80 transition" style="border:1px solid var(--border);background:var(--surface)">
+            <i id="darkIcon" class="fa-solid fa-moon text-sm" style="color:var(--text2)"></i>
+        </button>
+
+        <button id="hamburgerBtn" class="md:hidden w-9 h-9 rounded-xl flex items-center justify-center hover:opacity-80 transition" style="border:1px solid var(--border);background:var(--surface)">
+            <i class="fa-solid fa-bars text-sm" style="color:var(--text2)"></i>
+        </button>
+
+        <div class="hidden sm:flex items-center gap-2.5 pl-3" style="border-left:1px solid var(--border)">
+            <div class="text-right">
+                <p class="text-xs font-black leading-tight" style="color:var(--text)">Admin User</p>
+                <p class="text-[10px] font-bold" style="color:var(--primary)">KELOMPOK 2</p>
+            </div>
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold" style="background:var(--primary)">A</div>
+        </div>
+
+        <a href="/logout" class="w-9 h-9 rounded-xl flex items-center justify-center text-red-400 hover:bg-red-50 transition" style="border:1px solid var(--border)">
+            <i class="fa-solid fa-power-off text-sm"></i>
+        </a>
+    </div>
+
+    <div id="mobileMenu" class="hidden absolute top-full left-0 w-full flex-col shadow-lg z-50" style="background:var(--surface); border-top:1px solid var(--border);">
+        <a href="/" class="p-4" style="border-bottom:1px solid var(--border); color:var(--text)">Dashboard</a>
+        <a href="/historical-data" class="p-4 font-bold" style="border-bottom:1px solid var(--border); color:var(--primary)">Data Historis</a>
+        <a href="/grafik" class="p-4" style="color:var(--text)">Grafik Analisis</a>
+    </div>
+</nav>
+
+<script>
+    const hamburgerBtn = document.getElementById('hamburgerBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    hamburgerBtn.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+        mobileMenu.classList.toggle('flex');
+    });
+</script>
+
+<!-- ====== MAIN ====== -->
+<div class="max-w-[1440px] mx-auto px-5 mt-7">
+
+    <!-- PAGE HEADER -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 fade-up">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <div class="w-1 h-6 rounded-full" style="background:var(--primary)"></div>
+                <p class="text-xs font-black uppercase tracking-widest" style="color:var(--primary)">Smart Agriculture</p>
+            </div>
+            <h1 class="text-2xl font-black" style="color:var(--text)">Laporan Historis Sensor</h1>
+            <p class="text-sm mt-0.5" style="color:var(--text2)">Seluruh rekaman data dari node IoT yang tersimpan di database</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg" style="background:var(--surface2);border:1px solid var(--border)">
+                <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                <span class="text-xs font-bold mono" style="color:var(--text2)">AUTO-REFRESH 5s</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- STAT CARDS (ringkasan dari data yang ditampilkan) -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 fade-up">
+        <div class="stat-card">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">Total Record</p>
+                <i class="fa-solid fa-database text-xs" style="color:var(--primary)"></i>
+            </div>
+            <h2 id="statTotal" class="text-2xl font-black mono" style="color:var(--text)">--</h2>
+            <p class="text-[10px] mt-0.5 font-semibold" style="color:var(--text2)">baris data</p>
+        </div>
+        <div class="stat-card">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">Avg Kel. Tanah</p>
+                <i class="fa-solid fa-seedling text-xs text-emerald-500"></i>
+            </div>
+            <h2 id="statAvgTanah" class="text-2xl font-black mono" style="color:var(--text)">--</h2>
+            <p class="text-[10px] mt-0.5 font-semibold" style="color:var(--text2)">% rata-rata</p>
+        </div>
+        <div class="stat-card">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">Avg Tangki</p>
+                <i class="fa-solid fa-ruler-vertical text-xs text-blue-400"></i>
+            </div>
+            <h2 id="statAvgUltra" class="text-2xl font-black mono" style="color:var(--text)">--</h2>
+            <p class="text-[10px] mt-0.5 font-semibold" style="color:var(--text2)">cm rata-rata</p>
+        </div>
+        <div class="stat-card">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">Data Kritis</p>
+                <i class="fa-solid fa-triangle-exclamation text-xs text-amber-500"></i>
+            </div>
+            <h2 id="statKritis" class="text-2xl font-black mono" style="color:var(--text)">--</h2>
+            <p class="text-[10px] mt-0.5 font-semibold" style="color:var(--text2)">baris anomali</p>
+        </div>
+    </div>
+
+    <!-- FILTER + TABLE CARD -->
+    <div class="card mb-8 fade-up" style="overflow:hidden">
+
+        <!-- TOOLBAR -->
+        <div class="p-5" style="border-bottom:1px solid var(--border)">
+            <div class="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
+
+                <!-- Kiri: Search + Filter Tanggal -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- Search Live -->
+                    <div class="relative">
+                        <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-xs" style="color:var(--text2)"></i>
+                        <input id="searchInput" type="text" placeholder="Cari data..." class="filter-input pl-8 w-48" oninput="onSearch()" style="padding-left:30px">
+                    </div>
+                    <!-- Tanggal Dari -->
+                    <div class="flex items-center gap-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">Dari</label>
+                        <input type="date" id="startDate" class="filter-input">
+                    </div>
+                    <!-- Tanggal Sampai -->
+                    <div class="flex items-center gap-2">
+                        <label class="text-[10px] font-black uppercase tracking-widest" style="color:var(--text2)">s/d</label>
+                        <input type="date" id="endDate" class="filter-input">
+                    </div>
+                    <button onclick="applyFilter()" class="px-4 py-2 rounded-lg text-white text-xs font-black transition hover:opacity-90 active:scale-95" style="background:var(--primary)">
+                        Terapkan
+                    </button>
+                    <button onclick="resetFilter()" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-red-50 transition text-red-400" style="border:1px solid var(--border)" title="Reset Filter">
+                        <i class="fa-solid fa-xmark text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Kanan: Actions -->
+                <div class="flex items-center gap-2">
+                    <!-- Filter Chip: Tampilkan hanya kritis -->
+                    <button id="chipKritis" class="chip" onclick="toggleKritis()">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Hanya Kritis
+                    </button>
+                    <!-- Rows per page -->
+                    <select id="rowsPerPage" class="filter-input text-xs py-1.5 mono" onchange="changePageSize()">
+                        <option value="20">20 baris</option>
+                        <option value="50">50 baris</option>
+                        <option value="100">100 baris</option>
+                    </select>
+                    <!-- Export CSV -->
+                    <a id="exportBtn" href="/export/csv"
+                       class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-black transition hover:opacity-90 active:scale-95"
+                       style="background:var(--surface2);border:1px solid var(--border);color:var(--text)">
+                        <i class="fa-solid fa-file-csv" style="color:#10B981"></i> Export CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLE -->
+        <div class="overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th class="text-center w-10">#</th>
+                        <th class="sort-btn" onclick="sortBy('waktu')">
+                            Waktu <span class="sort-indicator active" id="sort-waktu">↓</span>
+                        </th>
+                        <th class="text-center sort-btn" onclick="sortBy('kel_tanah')">
+                            <div class="flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-seedling text-emerald-500"></i>
+                                Kel. Tanah <span class="sort-indicator" id="sort-kel_tanah">↕</span>
+                            </div>
+                        </th>
+                        <th class="text-center sort-btn" onclick="sortBy('ultrasonik')">
+                            <div class="flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-ruler-vertical text-blue-400"></i>
+                                Ultrasonik <span class="sort-indicator" id="sort-ultrasonik">↕</span>
+                            </div>
+                        </th>
+                        <th class="text-center">
+                            <div class="flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-ruler-vertical text-blue-400"></i>
+                                Isi Tangki
+                            </div>
+                        </th>
+                        <th class="text-center sort-btn" onclick="sortBy('tetes_air')">
+                            <div class="flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-droplet text-cyan-500"></i>
+                                Level Air <span class="sort-indicator" id="sort-tetes_air">↕</span>
+                            </div>
+                        </th>
+                        <th class="text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Skeleton loader -->
+                    <tr><td colspan="7" class="px-6 py-8">
+                        <div class="flex flex-col gap-3">
+                            <div class="skeleton w-full"></div>
+                            <div class="skeleton w-4/5"></div>
+                            <div class="skeleton w-full"></div>
+                            <div class="skeleton w-3/4"></div>
+                            <div class="skeleton w-full"></div>
+                        </div>
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- FOOTER TABEL: Pagination + Info -->
+        <div class="px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-3" style="border-top:1px solid var(--border)">
+            <p id="pageInfo" class="text-xs font-semibold mono" style="color:var(--text2)">Memuat data...</p>
+            <div class="flex items-center gap-1.5" id="paginationContainer"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer class="py-7 px-6" style="background:var(--surface);border-top:1px solid var(--border)">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-2 font-black" style="color:var(--primary)">
+            <i class="fa-solid fa-seedling"></i><span>Smart Agriculture</span>
+        </div>
+        <p class="text-xs text-center" style="color:var(--text2)">© 2026 Smart Agriculture System. Made by <span class="font-black" style="color:var(--primary)">Tekom C – Kelompok 2</span></p>
+        <div class="flex gap-4" style="color:var(--text2)">
+            <a href="#" class="hover:text-blue-500 transition"><i class="fa-brands fa-github"></i></a>
+            <a href="#" class="hover:text-pink-500 transition"><i class="fa-brands fa-instagram"></i></a>
+            <a href="#" class="hover:text-blue-600 transition"><i class="fa-brands fa-linkedin"></i></a>
+        </div>
+    </div>
+</footer>
+
+<script>
+// ============================================================
+// STATE
+// ============================================================
+const TINGGI_TEMBIKAR = 25.0;
+let allLogs = [];
+let filteredLogs = [];
+let currentPage = 1;
+let pageSize = 20;
+let sortCol = 'waktu';
+let sortAsc = false;
+let showKritisOnly = false;
+let searchQuery = '';
+let autoRefreshInterval;
+let darkMode = false;
+
+// ============================================================
+// DARK MODE
+// ============================================================
+function toggleDark() {
+    darkMode = !darkMode;
+    document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    document.getElementById('darkIcon').className = darkMode
+        ? 'fa-solid fa-sun text-sm text-yellow-400'
+        : 'fa-solid fa-moon text-sm';
+}
+
+// ============================================================
+// FETCH DATA
+// ============================================================
+async function fetchLogs(start = '', end = '') {
+    let url = '/api/logs';
+    let exportUrl = '/export/csv';
+    if (start && end) {
+        url += `?start=${start}&end=${end}`;
+        exportUrl += `?start=${start}&end=${end}`;
+    }
+    document.getElementById('exportBtn').href = exportUrl;
+
+    try {
+        const res = await fetch(url);
+        const logs = await res.json();
+        allLogs = logs;
+        applyAll();
+} catch(e) {
+        console.error('Gagal fetch:', e);
+        document.getElementById('tableBody').innerHTML = `
+            <tr><td colspan="7">
+                <div class="empty-state">
+                    <i class="fa-solid fa-plug-circle-xmark"></i>
+                    <p class="font-bold mt-2">Gagal terhubung ke server</p>
+                    <p class="text-sm mt-1">Periksa koneksi atau coba lagi beberapa saat.</p>
+                </div>
+            </td></tr>`;
+        
+        showToast('Gagal terhubung ke server!', 'err', 0);
+    }
+}
+
+// ============================================================
+// PIPELINE: search → filter kritis → sort → paginate
+// ============================================================
+function applyAll() {
+    let result = [...allLogs];
+
+    // 1. Search (waktu atau nilai)
+    if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        result = result.filter(r =>
+            String(r.waktu || '').toLowerCase().includes(q) ||
+            String(r.kel_tanah || '').includes(q) ||
+            String(r.ultrasonik || '').includes(q) ||
+            String(r.tetes_air || '').includes(q)
+        );
+    }
+
+    // 2. Filter hanya kritis (DI SINI BUG-NYA SUDAH DIPERBAIKI)
+    if (showKritisOnly) {
+        result = result.filter(r => {
+            // KRITIS HANYA JIKA: Tanah < 30% ATAU Air Tangki sisa dikit (Jarak > 24cm)
+            return (r.kel_tanah < 30) || (r.ultrasonik > 24);
+        });
+    }
+
+    // 3. Sort
+    result.sort((a, b) => {
+        let av = a[sortCol], bv = b[sortCol];
+        if (typeof av === 'string') av = av.toLowerCase();
+        if (typeof bv === 'string') bv = bv.toLowerCase();
+        if (av < bv) return sortAsc ? -1 : 1;
+        if (av > bv) return sortAsc ? 1 : -1;
+        return 0;
+    });
+
+    filteredLogs = result;
+
+    // Update stat cards
+    updateStats(result);
+
+    // Paginate
+    currentPage = 1;
+    renderPage();
+}
+
+// ============================================================
+// STATS
+// ============================================================
+function updateStats(data) {
+    document.getElementById('statTotal').innerText = data.length;
+
+    if (data.length === 0) {
+        document.getElementById('statAvgTanah').innerText = '--';
+        document.getElementById('statAvgUltra').innerText = '--';
+        document.getElementById('statKritis').innerText = '--';
+        return;
+    }
+
+    const avgT = data.reduce((s,r) => s + (r.kel_tanah||0), 0) / data.length;
+    const avgU = data.reduce((s,r) => s + (r.ultrasonik||0), 0) / data.length;
+    let kritis = 0;
+    data.forEach(r => {
+        // BUG STATS DIPERBAIKI: Level air 0 tidak bikin kritis lagi
+        if ((r.kel_tanah < 30) || (r.ultrasonik > 24)) kritis++;
+    });
+
+    document.getElementById('statAvgTanah').innerText = avgT.toFixed(1) + '%';
+    document.getElementById('statAvgUltra').innerText = avgU.toFixed(1) + 'cm';
+    document.getElementById('statKritis').innerText = kritis;
+}
+
+// ============================================================
+// RENDER TABLE PAGE
+// ============================================================
+function renderPage() {
+    const total = filteredLogs.length;
+    const totalPages = Math.ceil(total / pageSize) || 1;
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    const start = (currentPage - 1) * pageSize;
+    const end = Math.min(start + pageSize, total);
+    const pageData = filteredLogs.slice(start, end);
+
+    const tbody = document.getElementById('tableBody');
+
+    if (pageData.length === 0) {
+        tbody.innerHTML = `
+            <tr><td colspan="7">
+                <div class="empty-state">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <p class="font-bold mt-2">Tidak ada data ditemukan</p>
+                    <p class="text-sm mt-1">Coba ubah filter atau kata kunci pencarian.</p>
+                </div>
+            </td></tr>`;
+    } else {
+        tbody.innerHTML = pageData.map((log, idx) => {
+            const rowNum = start + idx + 1;
+            const pct = Math.max(0, Math.min(100, ((TINGGI_TEMBIKAR - (log.ultrasonik || 0)) / TINGGI_TEMBIKAR) * 100));
+            
+            // BUG BARIS MERAH DIPERBAIKI: Status baris di tabel hanya merah kalau tanah kering atau tangki mau habis
+            const isKritis = (log.kel_tanah < 30) || (log.ultrasonik > 24);
+            const rowBg = isKritis ? 'background: rgba(239,68,68,0.04);' : '';
+
+            // Badge kelembaban tanah
+            let tanahBadge;
+            if (log.kel_tanah < 40)       tanahBadge = `<span class="badge pill-kering">${log.kel_tanah}%  <span style="opacity:.6">KERING</span></span>`;
+            else if (log.kel_tanah <= 70)  tanahBadge = `<span class="badge pill-ideal">${log.kel_tanah}%  <span style="opacity:.6">IDEAL</span></span>`;
+            else                            tanahBadge = `<span class="badge pill-becek">${log.kel_tanah}%  <span style="opacity:.6">BECEK</span></span>`;
+
+            // Badge tangki
+            let ultraBadge;
+            if (pct <= 20)         ultraBadge = `<span class="badge pill-kritis">${Math.round(pct)}%</span>`;
+            else if (pct >= 90)    ultraBadge = `<span class="badge pill-penuh">${Math.round(pct)}%</span>`;
+            else                   ultraBadge = `<span class="badge pill-normal">${Math.round(pct)}%</span>`;
+
+            // ========================================================
+            // INI DIA LOGIKA BARU UNTUK SENSOR GANTUNG LEVEL AIR
+            // ========================================================
+            let tetesBadge;
+            if (log.tetes_air >= 800) {
+                // Sensor full terendam (Warna Biru / Becek)
+                tetesBadge = `<span class="badge pill-becek">${log.tetes_air} <span style="opacity:.6">PENUH</span></span>`;
+            } else if (log.tetes_air >= 300) {
+                // Air sisa nyentuh ujung bawah (Warna Hijau / Ideal)
+                tetesBadge = `<span class="badge pill-ideal">${log.tetes_air} <span style="opacity:.6">MENYENTUH</span></span>`;
+            } else {
+                // Air di bawah sensor / 0 (Warna Abu-abu netral)
+                tetesBadge = `<span class="badge" style="background: rgba(107,114,128,0.1); color: #6b7280; border: 1px solid rgba(107,114,128,0.2); padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700;">${log.tetes_air} <span style="opacity:.6">DI BAWAH</span></span>`;
+            }
+
+            // Status row ujung tabel
+            const statusBadge = isKritis
+                ? `<span class="badge pill-kritis"><i class="fa-solid fa-triangle-exclamation"></i> KRITIS</span>`
+                : `<span class="badge pill-ideal"><i class="fa-solid fa-circle-check"></i> NORMAL</span>`;
+
+            return `
+                <tr style="${rowBg}">
+                    <td class="text-center px-4"><span class="row-num">${rowNum}</span></td>
+                    <td class="px-5">
+                        <div class="flex items-center gap-2">
+                            ${isKritis ? '<span class="w-2 h-2 rounded-full bg-red-500 flex-shrink-0 animate-pulse"></span>' : '<span class="w-2 h-2 rounded-full bg-emerald-400 flex-shrink-0"></span>'}
+                            <span class="mono text-xs font-bold" style="color:var(--text)">${log.waktu || '-'}</span>
+                        </div>
+                    </td>
+                    <td class="text-center px-5">${tanahBadge}</td>
+                    <td class="text-center px-5">
+                        <span class="mono text-sm font-bold" style="color:var(--text)">${(log.ultrasonik||0).toFixed(1)}</span>
+                        <span class="text-[10px] font-bold" style="color:var(--text2)"> cm</span>
+                    </td>
+                    <td class="text-center px-5">${ultraBadge}</td>
+                    <td class="text-center px-5">${tetesBadge}</td>
+                    <td class="text-center px-5">${statusBadge}</td>
+                </tr>`;
+        }).join('');
+    }
+
+    // Update info
+    document.getElementById('pageInfo').innerText =
+        total === 0 ? 'Tidak ada data' : `Menampilkan ${start+1}–${end} dari ${total} record`;
+
+    // Render pagination
+    renderPagination(totalPages);
+}
+
+// ============================================================
+// PAGINATION
+// ============================================================
+function renderPagination(totalPages) {
+    const container = document.getElementById('paginationContainer');
+    if (totalPages <= 1) { container.innerHTML = ''; return; }
+
+    let html = `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>
+        <i class="fa-solid fa-chevron-left text-xs"></i>
+    </button>`;
+
+    // Tampilkan max 5 halaman di sekitar currentPage
+    let start = Math.max(1, currentPage - 2);
+    let end = Math.min(totalPages, start + 4);
+    if (end - start < 4) start = Math.max(1, end - 4);
+
+    if (start > 1) html += `<button class="page-btn" onclick="goPage(1)">1</button>${start > 2 ? '<span class="text-xs px-1" style="color:var(--text2)">…</span>' : ''}`;
+    for (let i = start; i <= end; i++) {
+        html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    }
+    if (end < totalPages) html += `${end < totalPages-1 ? '<span class="text-xs px-1" style="color:var(--text2)">…</span>' : ''}<button class="page-btn" onclick="goPage(${totalPages})">${totalPages}</button>`;
+
+    html += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>
+        <i class="fa-solid fa-chevron-right text-xs"></i>
+    </button>`;
+    container.innerHTML = html;
+}
+
+function goPage(p) {
+    const totalPages = Math.ceil(filteredLogs.length / pageSize);
+    if (p < 1 || p > totalPages) return;
+    currentPage = p;
+    renderPage();
+    window.scrollTo({ top: 200, behavior: 'smooth' });
+}
+
+// ============================================================
+// SORT
+// ============================================================
+function sortBy(col) {
+    if (sortCol === col) sortAsc = !sortAsc;
+    else { sortCol = col; sortAsc = false; }
+
+    // Update ikon
+    document.querySelectorAll('.sort-indicator').forEach(el => {
+        el.classList.remove('active');
+        el.innerText = '↕';
+    });
+    const el = document.getElementById('sort-' + col);
+    if (el) { el.classList.add('active'); el.innerText = sortAsc ? '↑' : '↓'; }
+
+    applyAll();
+}
+
+// ============================================================
+// FILTER & SEARCH
+// ============================================================
+function applyFilter() {
+    const start = document.getElementById('startDate').value;
+    const end = document.getElementById('endDate').value;
+    if (!start || !end) { alert("Pilih tanggal mulai dan akhir terlebih dahulu."); return; }
+    clearInterval(autoRefreshInterval); // pause auto-refresh saat filter aktif
+    fetchLogs(start, end);
+}
+
+function resetFilter() {
+    document.getElementById('startDate').value = '';
+    document.getElementById('endDate').value = '';
+    searchQuery = '';
+    document.getElementById('searchInput').value = '';
+    showKritisOnly = false;
+    document.getElementById('chipKritis').classList.remove('active');
+    fetchLogs();
+    clearInterval(autoRefreshInterval);
+    autoRefreshInterval = setInterval(() => fetchLogs(), 5000);
+}
+
+function onSearch() {
+    searchQuery = document.getElementById('searchInput').value.trim();
+    applyAll();
+}
+
+function toggleKritis() {
+    showKritisOnly = !showKritisOnly;
+    document.getElementById('chipKritis').classList.toggle('active', showKritisOnly);
+    applyAll();
+}
+
+function changePageSize() {
+    pageSize = parseInt(document.getElementById('rowsPerPage').value);
+    currentPage = 1;
+    renderPage();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+fetchLogs();
+autoRefreshInterval = setInterval(() => {
+    const start = document.getElementById('startDate').value;
+    const end = document.getElementById('endDate').value;
+    if (!start && !end) fetchLogs(); // auto-refresh hanya kalau filter tidak aktif
+}, 5000);
+</script>
+</body>
+</html>
